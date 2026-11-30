@@ -1,0 +1,1 @@
+Install Python 3.13 and run the setup script to prepare the development environment.

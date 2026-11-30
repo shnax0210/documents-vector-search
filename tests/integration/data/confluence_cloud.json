@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "content": {
+        "id": "2001",
+        "type": "page",
+        "title": "Getting started",
+        "ancestors": [{"title": "Home"}],
+        "body": {"storage": {"value": "<p>This page explains how to install the example application and run it locally.</p>"}},
+        "history": {"createdDate": "2026-01-10T10:00:00.000Z", "createdBy": {"email": "user@example.com", "displayName": "Test User"}},
+        "version": {"when": "2026-01-11T10:00:00.000Z", "by": {"email": "user@example.com", "displayName": "Test User"}},
+        "space": {"key": "TEST"},
+        "_links": {"self": "https://example.atlassian.net/wiki/rest/api/content/2001", "webui": "/spaces/TEST/pages/2001/Getting+started"},
+        "children": {"comment": {"results": [{"id": "6001", "body": {"storage": {"value": "<p>Thanks for the clear installation steps.</p>"}}}], "size": 1}}
+      }
+    },
+    {
+      "content": {
+        "id": "2002",
+        "type": "page",
+        "title": "Release notes",
+        "ancestors": [{"title": "Home"}],
+        "body": {"storage": {"value": "<p>Version 1.0 adds a dark theme and improves search speed.</p>"}},
+        "history": {"createdDate": "2026-01-12T10:00:00.000Z", "createdBy": {"email": "user@example.com", "displayName": "Test User"}},
+        "version": {"when": "2026-01-13T10:00:00.000Z", "by": {"email": "user@example.com", "displayName": "Test User"}},
+        "space": {"key": "TEST"},
+        "_links": {"self": "https://example.atlassian.net/wiki/rest/api/content/2002", "webui": "/spaces/TEST/pages/2002/Release+notes"},
+        "children": {"comment": {"results": [], "size": 0}}
+      }
+    }
+  ],
+  "newItems": [
+    {
+      "content": {
+        "id": "2003",
+        "type": "page",
+        "title": "Troubleshooting",
+        "ancestors": [{"title": "Home"}],
+        "body": {"storage": {"value": "<p>Restart the application if the page does not load.</p>"}},
+        "history": {"createdDate": "2026-01-14T10:00:00.000Z", "createdBy": {"email": "user@example.com", "displayName": "Test User"}},
+        "version": {"when": "2026-01-15T10:00:00.000Z", "by": {"email": "user@example.com", "displayName": "Test User"}},
+        "space": {"key": "TEST"},
+        "_links": {"self": "https://example.atlassian.net/wiki/rest/api/content/2003", "webui": "/spaces/TEST/pages/2003/Troubleshooting"},
+        "children": {"comment": {"results": [], "size": 0}}
+      }
+    }
+  ],
+  "comments": {
+    "2001": [
+      {"id": "6001", "body": {"storage": {"value": "<p>Thanks for the clear installation steps.</p>"}}},
+      {"id": "6002", "body": {"storage": {"value": "<p>Reply: the steps also work on a fresh laptop.</p>"}}}
+    ]
+  }
+}

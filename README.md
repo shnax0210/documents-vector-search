@@ -396,6 +396,8 @@ If you develop the tool, you can run unit tests:
 uv run pytest
 ```
 
+The command also runs the integration tests in `tests/integration`. They use a fake Jira and Confluence API instead of real requests, and they need the `all-MiniLM-L6-v2` model, which is downloaded from Hugging Face on the first run.
+
 ## Good to know
 
 - **Incremental updates** — only new/changed documents are re-indexed. Uses `lastModifiedDocumentTime` from `manifest.json` (5 mins for Jira and Confluence buffer to avoid missing concurrent updates);
