@@ -16,8 +16,11 @@ import requests
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from main.evaluation.search_metrics import METRICS
+
 DVS_PATH = Path(__file__).parents[2] / "dvs.py"
 DATA_PATH = Path(__file__).parent / "data"
+EVALUATION_SCENARIOS_PATH = DATA_PATH / "evaluations" / "files" / "scenarios"
 
 INDEXERS = [
     "indexer_SqlLiteVector__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2",
@@ -173,6 +176,15 @@ def __fetch(caplog: pytest.LogCaptureFixture, collection: str, document_id: str)
     return __read_logged_result(caplog, "Fetch result:\n")
 
 
+def __evaluate(min_score: str) -> None:
+    __run_dvs("evaluate", "--collection", "files", "--scenarios", str(EVALUATION_SCENARIOS_PATH), "--minScore", min_score)
+
+
+def __read_evaluation_report_path(caplog: pytest.LogCaptureFixture) -> Path:
+    prefix = "Evaluation report: "
+    return Path(next(record.getMessage() for record in reversed(caplog.records) if record.getMessage().startswith(prefix)).removeprefix(prefix))
+
+
 def __call_mcp_tools(workspace_path: Path, server_args: list[str], calls: list[tuple[str, dict]]) -> list[dict]:
     async def call_all():
         server = StdioServerParameters(command=sys.executable, args=[str(DVS_PATH), *server_args], cwd=workspace_path)
@@ -257,3 +269,27 @@ def test_mcp_single_serves_collection(workspace: Workspace):
 
     assert search_result["results"]
     assert fetch_result["id"] == source.document_id
+
+
+def test_evaluate_writes_reports(workspace: Workspace, caplog: pytest.LogCaptureFixture):
+    caplog.set_level(logging.INFO)
+    __evaluate("recall=0.5")
+
+    report_path = __read_evaluation_report_path(caplog)
+    report = json.loads((report_path / "report.json").read_text(encoding="utf-8"))
+    recall = next(metric for metric in report["metrics"] if metric["name"] == "recall")
+
+    assert report["passed"]
+    assert len(report["scenarios"]) == 3
+    assert [metric["name"] for metric in report["metrics"]] == list(METRICS)
+    assert recall["mean"] == pytest.approx(2 / 3)
+    assert json.dumps(report["scenariosPath"]) in (report_path / "report.html").read_text(encoding="utf-8")
+
+
+def test_evaluate_fails_below_min_score(workspace: Workspace, caplog: pytest.LogCaptureFixture):
+    caplog.set_level(logging.INFO)
+    with pytest.raises(SystemExit) as exit_info:
+        __evaluate("recall=1")
+
+    assert exit_info.value.code == 1
+    assert not json.loads((__read_evaluation_report_path(caplog) / "report.json").read_text(encoding="utf-8"))["passed"]

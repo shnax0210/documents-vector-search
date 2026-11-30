@@ -158,6 +158,7 @@ uv run dvs.py <operation> [arguments]
 | `update` | Re-index new and changed documents of an existing collection |
 | `search` | Search in a collection from the command line |
 | `fetch` | Fetch a document content from a collection by its id |
+| `evaluate` | Evaluate search quality of a collection with YAML search scenarios |
 | `mcp` | Run unified MCP server (all collections, stdio or HTTP) |
 | `mcp-single` | Run MCP stdio server for a single collection |
 
@@ -308,6 +309,45 @@ uv run dvs.py fetch \
 - `--id` — document ID to fetch (required)
 - `--startLine` / `--endLine` — line range to return (default: 1–200)
 - `--format` — output format: `json`, `json_with_indent` (default), or `toon`
+
+### Evaluate search
+
+Write one YAML file for each search scenario. The file name (without `.yaml`) is the scenario id:
+
+```yaml
+query: change the application theme
+filter: folder1 = "docs"        # optional
+maxNumberOfDocuments: 3         # optional, default: 10
+expectedDocuments:
+  - id: docs/guide.pdf
+    relevance: 2                # optional, default: 1, gain for nDCG
+  - id: docs/setup.txt
+```
+
+Then run all scenarios against a collection:
+
+```bash
+uv run dvs.py evaluate \
+  --collection "${collectionName}" \
+  --minScore recall=0.8 \
+  --minScore mrr=0.5
+```
+
+- `--scenarios` — folder with `*.yaml` scenarios (default: `./data/evaluations/{collection}/scenarios`)
+- `--minScore` — min mean score of a metric in `name=value` format, value from `0` to `1`. Can be repeated. If a mean is less than its min score, the command exits with code `1`
+- `--indexes` / `--rrfK` — the same as for search, use them to compare index setups
+
+The command writes `report.json` and `report.html` to `./data/evaluations/{collection}/reports/{timestamp}`.
+
+Metrics (calculated for each scenario on the top `maxNumberOfDocuments` results, then aggregated as mean, min, median and max):
+
+| Metric | Description |
+|---|---|
+| `precision` | Found expected documents / number of results |
+| `recall` | Found expected documents / number of expected documents |
+| `f1` | Harmonic mean of precision and recall |
+| `mrr` | 1 / rank of the first expected document (0 if no expected document is found) |
+| `ndcg` | Normalized discounted cumulative gain with `relevance` as gain |
 
 ### Set up MCP
 

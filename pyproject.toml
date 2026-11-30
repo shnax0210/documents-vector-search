@@ -14,6 +14,7 @@ dependencies = [
     "unstructured[all-docs]>=0.18.24",
     "toons>=0.5.3",
     "sqlite-vec>=0.1.9",
+    "pyyaml>=6.0.3",
 ]
 
 [dependency-groups]
