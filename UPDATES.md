@@ -1,5 +1,14 @@
 # Updates
 
+## 2026/12/01 — Better search accuracy, `bge-small-en-v1.5` is default now, optional reranker
+- BM25 query joins words with `OR` and removes stopwords, new BM25 indexes keep the page title in a separate column with weight 5 and stem words (`porter`);
+- Fusion ranks documents instead of chunks: the rank of a document is the rank of its best chunk, each index gives 100 chunks (`--candidatePoolSize`) independent of the number of returned chunks;
+- Returned chunks are selected by score instead of round-robin: each extra chunk of the same document has less value, slower for big documents, so a big document with many matching chunks gets more than one chunk;
+- Confluence body chunks start with the page title path, so each chunk is understandable alone;
+- New collections use `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5` (query prefix, normalized embeddings, 256 tokens);
+- Optional cross-encoder reranker for `search`, `evaluate`, `mcp` and `mcp-single`: `--reranker [model]` (default model `mixedbread-ai/mxbai-rerank-base-v1`);
+- Existing collections work without changes, recreate them to get the title and model improvements. On a Confluence collection with 108 evaluation scenarios, nDCG goes from 0.612 to 0.729 (0.743 with the reranker).
+
 ## 2026/08/15 — New `SqlLiteVector` indexer, it's default now
 - Added `indexer_SqlLiteVector__embeddings_...` indexer: vector search in SqlLite via [`sqlite-vec`](https://github.com/asg017/sqlite-vec) extension, supports the same metafields filtering syntax as other indexers;
 - The indexer consumes less memory and has only slightly worse performance as ChromaDb one very big collections.

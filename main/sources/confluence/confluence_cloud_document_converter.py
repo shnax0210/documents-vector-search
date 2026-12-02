@@ -3,6 +3,7 @@ import os
 from bs4 import BeautifulSoup
 from main.sources.base_document_converter import BaseDocumentConverter
 from main.splitter.base_text_splitter import BaseTextSplitter
+from main.utils.title_prefix import add_title_prefix
 
 
 class ConfluenceCloudDocumentConverter(BaseDocumentConverter):
@@ -18,6 +19,7 @@ class ConfluenceCloudDocumentConverter(BaseDocumentConverter):
         return [{
             "id": document["page"]["content"]['id'],
             "url": self.__build_url(document["page"]["content"]),
+            "title": self.__build_path_of_titles(document["page"]["content"]),
             "metadata": {
                 "createdAt": document["page"]["content"]['history']['createdDate'],
                 "createdBy": self.__get_user_email(document["page"]["content"]['history']['createdBy']),
@@ -36,8 +38,9 @@ class ConfluenceCloudDocumentConverter(BaseDocumentConverter):
         return self.__convert_to_text([title, body_and_comments])
 
     def __split_to_chunks(self, document):
+        title = self.__build_path_of_titles(document["page"]["content"])
         chunks = [{
-                "indexedData": self.__build_path_of_titles(document["page"]["content"]),
+                "indexedData": title,
             }]
         
         body_and_comments = self.__fetch_body_and_comments(document)
@@ -45,7 +48,7 @@ class ConfluenceCloudDocumentConverter(BaseDocumentConverter):
         if body_and_comments:
             for chunk in self.__text_splitter.split_text(body_and_comments):
                 chunks.append({
-                    "indexedData": chunk
+                    "indexedData": add_title_prefix(title, chunk)
                 })
             
         return chunks

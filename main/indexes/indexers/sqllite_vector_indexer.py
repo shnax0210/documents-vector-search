@@ -30,7 +30,7 @@ class SqlliteVectorIndexer(BaseIndexer):
     def is_persistent_storage(self) -> bool:
         return True
 
-    def index_texts(self, ids: np.ndarray, texts: List[str], items_metadata: list[dict] = None) -> None:
+    def index_texts(self, ids: np.ndarray, texts: List[str], items_metadata: list[dict] = None, titles: list[str] = None) -> None:
         embeddings = self.embedder.embed(texts)
         document_rows = [
             (int(id_val), serialize_float32(embedding.astype(np.float32).tolist()))
@@ -61,7 +61,7 @@ class SqlliteVectorIndexer(BaseIndexer):
         if self.get_size() == 0:
             return np.array([[]]), np.array([[]])
 
-        query_embedding = serialize_float32(self.embedder.embed(text).astype(np.float32).tolist())
+        query_embedding = serialize_float32(self.embedder.embed_query(text).astype(np.float32).tolist())
         filter_expression = parse_filter(filter)
 
         if filter_expression:

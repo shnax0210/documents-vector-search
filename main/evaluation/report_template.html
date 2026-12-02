@@ -107,6 +107,7 @@ function renderSummary() {
     metadataList([
       ["Collection", DATA.collection],
       ["Indexers", DATA.indexers.join(", ")],
+      ["Reranker", DATA.reranker || "none"],
       ["Scenarios path", DATA.scenariosPath],
       ["Scenarios", DATA.scenarios.length],
     ]),

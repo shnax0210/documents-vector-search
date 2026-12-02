@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from main.cli.base_cli_operation import BaseCliOperation
-from main.cli.cli_arguments import add_collection_argument, add_indexes_argument, add_rrf_k_argument
+from main.cli.cli_arguments import add_collection_argument, add_indexes_argument, add_searcher_arguments, build_searcher_options
 from main.evaluation.evaluation_report import write_report
 from main.evaluation.search_evaluator import evaluate
 from main.evaluation.search_metrics import METRICS
@@ -30,12 +30,12 @@ class EvaluateOperation(BaseCliOperation):
                             help=f"Min mean score of a metric, can be repeated (e.g. --minScore recall=0.8 --minScore mrr=0.5). Metrics: {', '.join(METRICS)}")
 
         add_indexes_argument(parser)
-        add_rrf_k_argument(parser)
+        add_searcher_arguments(parser)
 
     def run(self, args: dict) -> None:
         scenarios_path = args["scenarios"] or f"./data/evaluations/{args['collection']}/scenarios"
         scenarios = load_scenarios(scenarios_path)
-        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], rrf_k=args["rrfK"])
+        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], **build_searcher_options(args))
 
         payload = evaluate(searcher, scenarios, scenarios_path, dict(args["minScore"]))
 

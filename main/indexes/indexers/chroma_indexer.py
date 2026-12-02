@@ -32,7 +32,7 @@ class ChromaIndexer(BaseIndexer):
     def is_persistent_storage(self) -> bool:
         return True
 
-    def index_texts(self, ids: np.ndarray, texts: List[str], items_metadata: list[dict] = None) -> None:
+    def index_texts(self, ids: np.ndarray, texts: List[str], items_metadata: list[dict] = None, titles: list[str] = None) -> None:
         embeddings = self.embedder.embed(texts)
         str_ids = [str(int(id_val)) for id_val in ids]
 
@@ -50,7 +50,7 @@ class ChromaIndexer(BaseIndexer):
         return self.__serialize_storage_to_archive()
 
     def search(self, text: str, number_of_results: int = 10, filter: Optional[str] = None) -> Tuple[np.ndarray, np.ndarray]:
-        query_embedding = self.embedder.embed(text)
+        query_embedding = self.embedder.embed_query(text)
         
         collection_size = self.get_size()
         if collection_size == 0:

@@ -12,6 +12,17 @@ from .embeddings.sentence_embeder import SentenceEmbedder
 __embedder_cache: dict[str, BaseEmbedder] = {}
 __embedder_cache_lock = threading.Lock()
 
+__BGE_SETTINGS = {
+    "query_prefix": "Represent this sentence for searching relevant passages: ",
+    "normalize": True,
+    "max_seq_length": 256,
+    "half_on_mps": True,
+}
+__EMBEDDING_MODEL_SETTINGS = {
+    "BAAI/bge-small-en-v1.5": __BGE_SETTINGS,
+    "Snowflake/snowflake-arctic-embed-m-v1.5": __BGE_SETTINGS,
+}
+
 def __get_available_indexes(collection_name, persister):
     manifest_path = f"{collection_name}/manifest.json"
     if not persister.is_path_exists(manifest_path):
@@ -50,7 +61,7 @@ def __create_sentence_embedder_uncached(embedding_model) -> BaseEmbedder:
         return model
 
     parsed_model_name = embedding_model.replace("embeddings_", "").replace("_slash_", "/")
-    return SentenceEmbedder(model_name=parsed_model_name)
+    return SentenceEmbedder(model_name=parsed_model_name, **__EMBEDDING_MODEL_SETTINGS.get(parsed_model_name, {}))
 
 def __create_sentence_embedder_by_old_embedding_model_name(embedding_model):
     if embedding_model == "embeddings_all-MiniLM-L6-v2":

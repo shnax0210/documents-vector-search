@@ -23,10 +23,11 @@ DATA_PATH = Path(__file__).parent / "data"
 EVALUATION_SCENARIOS_PATH = DATA_PATH / "evaluations" / "files" / "scenarios"
 
 INDEXERS = [
-    "indexer_SqlLiteVector__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2",
+    "indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5",
     "indexer_SqlLiteBM25",
     "indexer_ChromaDb__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2",
 ]
+RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 FAKE_CREDENTIALS = {
     "CONF_TOKEN": "test-token",
@@ -229,6 +230,17 @@ def test_search_returns_results(workspace: Workspace, source: Source, caplog: py
 
     assert source.document_id in result_ids
     assert result_ids <= __read_document_ids(source.collection)
+
+
+def test_search_with_reranker_returns_results(workspace: Workspace, caplog: pytest.LogCaptureFixture):
+    caplog.set_level(logging.INFO)
+    source = SOURCES[0]
+    __run_dvs("search", "--collection", source.collection, "--query", source.query, "--reranker", RERANKER_MODEL, "--format", "json")
+
+    result = __read_logged_result(caplog, "Search results:\n")
+
+    assert result["reranker"] == RERANKER_MODEL
+    assert source.document_id in {document["id"] for document in result["results"]}
 
 
 @pytest.mark.parametrize("source", SOURCES, ids=lambda source: source.collection)

@@ -19,6 +19,7 @@ def evaluate(searcher: DocumentCollectionSearcher, scenarios: list[SearchScenari
         "passed": all(metric["passed"] for metric in metrics),
         "collection": searcher.collection_name,
         "indexers": search_results[0]["indexers"],
+        "reranker": search_results[0]["reranker"],
         "scenariosPath": scenarios_path,
         "startedAt": started_at.isoformat(),
         "finishedAt": finished_at.isoformat(),

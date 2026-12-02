@@ -8,7 +8,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
 from main.cli.base_cli_operation import BaseCliOperation
-from main.cli.cli_arguments import add_format_argument, add_rrf_k_argument
+from main.cli.cli_arguments import add_format_argument, add_searcher_arguments, build_searcher_options
 from main.factories.fetch_collection_factory import create_collection_fetcher
 from main.factories.search_collection_factory import create_collection_searcher
 from main.utils.formatting import format_object
@@ -81,7 +81,7 @@ class McpOperation(BaseCliOperation):
     def configure(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("-c", "--collections", nargs="*", default=None, help="Collections to search in. If not passed, all collections are available.")
 
-        add_rrf_k_argument(parser)
+        add_searcher_arguments(parser)
 
         parser.add_argument("-n", "--defaultNumberOfChunks", required=False, type=int, default=50, help="Default number of chunks returned by search (default: 50).")
         parser.add_argument("-x", "--maxNumberOfChunks", required=False, type=int, default=100, help="Maximum allowed number of chunks for search (default: 100).")
@@ -116,7 +116,7 @@ class McpOperation(BaseCliOperation):
 
             with searcher_cache_lock:
                 if collection_name not in searcher_cache:
-                    searcher_cache[collection_name] = create_collection_searcher(collection_name=collection_name, rrf_k=args["rrfK"])
+                    searcher_cache[collection_name] = create_collection_searcher(collection_name=collection_name, **build_searcher_options(args))
 
             return searcher_cache[collection_name]
 
