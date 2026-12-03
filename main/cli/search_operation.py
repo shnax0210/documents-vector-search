@@ -2,7 +2,7 @@ import argparse
 import logging
 
 from main.cli.base_cli_operation import BaseCliOperation
-from main.cli.cli_arguments import add_collection_argument, add_filter_argument, add_format_argument, add_indexes_argument, add_rrf_k_argument
+from main.cli.cli_arguments import add_collection_argument, add_filter_argument, add_format_argument, add_indexes_argument, add_searcher_arguments, build_searcher_options
 from main.factories.search_collection_factory import create_collection_searcher
 from main.utils.formatting import format_object
 from main.utils.performance import log_execution_duration
@@ -22,7 +22,7 @@ class SearchOperation(BaseCliOperation):
 
         add_filter_argument(parser)
         add_indexes_argument(parser)
-        add_rrf_k_argument(parser)
+        add_searcher_arguments(parser)
 
         parser.add_argument("-n", "--maxNumberOfChunks", required=False, type=int, default=None, help="Max number of text chunks in result")
         parser.add_argument("-d", "--maxNumberOfDocuments", required=False, type=int, default=10, help="Max number of documents in result")
@@ -37,7 +37,7 @@ class SearchOperation(BaseCliOperation):
         add_format_argument(parser)
 
     def run(self, args: dict) -> None:
-        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], rrf_k=args["rrfK"])
+        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], **build_searcher_options(args))
 
         max_number_of_chunks = args["maxNumberOfChunks"] if args["maxNumberOfChunks"] is not None else args["maxNumberOfDocuments"] * 3
 

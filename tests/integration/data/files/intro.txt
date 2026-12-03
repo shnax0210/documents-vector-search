@@ -1,0 +1,1 @@
+Welcome to the example project. This folder contains sample documents for search tests.

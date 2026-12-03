@@ -3,7 +3,7 @@ import argparse
 from mcp.server.fastmcp import FastMCP
 
 from main.cli.base_cli_operation import BaseCliOperation
-from main.cli.cli_arguments import add_collection_argument, add_filter_argument, add_format_argument, add_indexes_argument, add_rrf_k_argument
+from main.cli.cli_arguments import add_collection_argument, add_filter_argument, add_format_argument, add_indexes_argument, add_searcher_arguments, build_searcher_options
 from main.factories.fetch_collection_factory import create_collection_fetcher
 from main.factories.search_collection_factory import create_collection_searcher
 from main.utils.formatting import format_object
@@ -34,7 +34,7 @@ class McpSingleOperation(BaseCliOperation):
         add_collection_argument(parser)
 
         add_indexes_argument(parser)
-        add_rrf_k_argument(parser)
+        add_searcher_arguments(parser)
         add_filter_argument(parser)
 
         parser.add_argument("-n", "--maxNumberOfChunks", required=False, type=int, default=50, help="Max number of text chunks in result")
@@ -49,7 +49,7 @@ class McpSingleOperation(BaseCliOperation):
         return True
 
     def run(self, args: dict) -> None:
-        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], rrf_k=args["rrfK"])
+        searcher = create_collection_searcher(collection_name=args["collection"], index_names=args["indexes"], **build_searcher_options(args))
         fetcher = create_collection_fetcher(collection_name=args["collection"])
 
         mcp = FastMCP("documents-search")

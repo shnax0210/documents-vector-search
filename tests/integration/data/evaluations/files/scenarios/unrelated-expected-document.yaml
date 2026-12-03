@@ -1,0 +1,4 @@
+query: settings page theme
+maxNumberOfDocuments: 1
+expectedDocuments:
+  - id: intro.txt

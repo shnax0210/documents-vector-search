@@ -1,0 +1,5 @@
+query: change the application theme
+maxNumberOfDocuments: 1
+expectedDocuments:
+  - id: docs/guide.pdf
+    relevance: 2

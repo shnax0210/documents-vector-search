@@ -32,7 +32,7 @@ Index documents from Jira, Confluence, or local files into a local vector databa
 - Jira & Confluence (Server/Data Center and Cloud). Jira ticket = document, Confluence page = document
 - Local files (.pdf, .pptx, .docx, etc.) via [Unstructured](https://github.com/Unstructured-IO/unstructured)
 - **No data sent to third parties** (except when used as MCP with a remote AI agent)
-- Hybrid search: vector search + BM25 keyword search, merged by Reciprocal Rank Fusion
+- Hybrid search: vector search + BM25 keyword search, merged by Reciprocal Rank Fusion, optional cross-encoder reranker
 - Incremental updates: no need to rebuild the full index each time
 - Filter results by metafields (space, project, date, etc.)
 - Ability to extend: add more data sources, search engines, embeddings, etc.
@@ -87,12 +87,12 @@ See `./main/core/documents_collection_creator.py` for creation/update details an
 
 ### Indexers configuration
 
-When you create a collection, you can specify a list of `indexers` like: `--indexers "indexer_SqlLiteVector__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2", "indexer_SqlLiteBM25"` (it's also the default value). The indexers define what vector/keyword databases and embedding models are used. Database and embedding model are separated by `__`. For example:
-- `indexer_SqlLiteVector__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2` means that SqlLite with [`sqlite-vec`](https://github.com/asg017/sqlite-vec) extension is used as vector database and [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) is used as the embedding model. You can use any embedding model from next [list](https://huggingface.co/models?pipeline_tag=sentence-similarity&library=sentence-transformers&sort=trending), you only need to add prefix `embeddings_` and replace slash symbols with `_slash_`. For example, if you want to use it with [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) embedder model, indexer name should be: `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-m3`;
-- `indexer_SqlLiteBM25` means that SqlLite BM25 is used as search engine.
+When you create a collection, you can specify a list of `indexers` like: `--indexers "indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5", "indexer_SqlLiteBM25"` (it's also the default value). The indexers define what vector/keyword databases and embedding models are used. Database and embedding model are separated by `__`. For example:
+- `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5` means that SqlLite with [`sqlite-vec`](https://github.com/asg017/sqlite-vec) extension is used as vector database and [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) is used as the embedding model. You can use any embedding model from next [list](https://huggingface.co/models?pipeline_tag=sentence-similarity&library=sentence-transformers&sort=trending), you only need to add prefix `embeddings_` and replace slash symbols with `_slash_`. For example, if you want to use it with [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) embedder model, indexer name should be: `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-m3`. Models that need a query prefix or normalized embeddings (`bge-small-en-v1.5`, `snowflake-arctic-embed-m-v1.5`) are configured in `./main/indexes/indexer_factory.py`;
+- `indexer_SqlLiteBM25` means that SqlLite BM25 is used as search engine. The page title is a separate column with weight 5, words are stemmed (`porter`), and the query joins words with `OR` after it removes stopwords. Collections created before 2026/12/01 keep their content-only BM25 index and work without a rebuild.
 - `indexer_ChromaDb__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2` means that `ChromaDb` is used as vector database and [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) is used as the embedding model. Embedding model names follow the same rules as for `indexer_SqlLiteVector`.
 
-You can define as many indexers as you want, their search results will be combined by Reciprocal Rank Fusion.
+You can define as many indexers as you want, their search results will be combined by Reciprocal Rank Fusion. Each indexer gives its best `--candidatePoolSize` chunks (default: `100`), the rank of a document is the rank of its best chunk, and the fusion ranks documents. Search returns the matched chunks of the top documents, up to the requested number of chunks. Each extra chunk of the same document has less value, and the value decreases slower for documents with more chunks: a big document gets more chunks only when they match well, and a document that gets no chunk is not returned.
 
 ## Setup
 
@@ -158,6 +158,7 @@ uv run dvs.py <operation> [arguments]
 | `update` | Re-index new and changed documents of an existing collection |
 | `search` | Search in a collection from the command line |
 | `fetch` | Fetch a document content from a collection by its id |
+| `evaluate` | Evaluate search quality of a collection with YAML search scenarios |
 | `mcp` | Run unified MCP server (all collections, stdio or HTTP) |
 | `mcp-single` | Run MCP stdio server for a single collection |
 
@@ -231,6 +232,9 @@ uv run dvs.py search \
 - `--includeMatchedChunksText` — include matched text chunks in results
 - `--filter` — filter by metafields (see below)
 - `--rrfK` — RRF constant for multi-index fusion (default: `60`)
+- `--candidatePoolSize` — number of chunks that each index gives to the fusion (default: `100`)
+- `--reranker [model]` — re-score the top documents with a cross-encoder (off by default, default model: `mixedbread-ai/mxbai-rerank-base-v1`). The reranker reads the page title and the 2 best matched chunks of each document and its rank is fused with the search rank. It adds 1-6 s to each search, so use it for agents or batch jobs
+- `--rerankerTopN` — number of top documents that the reranker re-scores (default: `50`)
 
 #### Filtering by metafields
 
@@ -309,6 +313,45 @@ uv run dvs.py fetch \
 - `--startLine` / `--endLine` — line range to return (default: 1–200)
 - `--format` — output format: `json`, `json_with_indent` (default), or `toon`
 
+### Evaluate search
+
+Write one YAML file for each search scenario. The file name (without `.yaml`) is the scenario id:
+
+```yaml
+query: change the application theme
+filter: folder1 = "docs"        # optional
+maxNumberOfDocuments: 3         # optional, default: 10
+expectedDocuments:
+  - id: docs/guide.pdf
+    relevance: 2                # optional, default: 1, gain for nDCG
+  - id: docs/setup.txt
+```
+
+Then run all scenarios against a collection:
+
+```bash
+uv run dvs.py evaluate \
+  --collection "${collectionName}" \
+  --minScore recall=0.8 \
+  --minScore mrr=0.5
+```
+
+- `--scenarios` — folder with `*.yaml` scenarios (default: `./data/evaluations/{collection}/scenarios`)
+- `--minScore` — min mean score of a metric in `name=value` format, value from `0` to `1`. Can be repeated. If a mean is less than its min score, the command exits with code `1`
+- `--indexes` / `--rrfK` / `--candidatePoolSize` / `--reranker` / `--rerankerTopN` — the same as for search, use them to compare search setups
+
+The command writes `report.json` and `report.html` to `./data/evaluations/{collection}/reports/{timestamp}`.
+
+Metrics (calculated for each scenario on the top `maxNumberOfDocuments` results, then aggregated as mean, min, median and max):
+
+| Metric | Description |
+|---|---|
+| `precision` | Found expected documents / number of results |
+| `recall` | Found expected documents / number of expected documents |
+| `f1` | Harmonic mean of precision and recall |
+| `mrr` | 1 / rank of the first expected document (0 if no expected document is found) |
+| `ndcg` | Normalized discounted cumulative gain with `relevance` as gain |
+
 ### Set up MCP
 
 There are two MCP server operations:
@@ -340,6 +383,7 @@ Add to your MCP config (e.g., `.vscode/mcp.json` for VS Code + GitHub Copilot):
 - All collections from `./data/collections/` are available automatically
 - Use `--collections "name1" "name2"` to limit which collections are exposed
 - Use `--rrfK {number}` to tune Reciprocal Rank Fusion behavior for multi-index search
+- Use `--reranker` to re-score the top documents with a cross-encoder ([details](#search))
 - Use  `--defaultNumberOfChunks {number}` and `--maxNumberOfChunks {number}` to tune the number of text chunks returned by a single search
 
 Or start as http server:
@@ -382,6 +426,7 @@ And setup mcp like:
 - Replace `${collectionName}` and `${fullPathToRootProjectFolder}` with real values
 - Use `--maxNumberOfChunks {number}` to control how many text chunks are returned (more = better search, but may exceed model context window)
 - Use `--rrfK {number}` to tune Reciprocal Rank Fusion behavior for multi-index search
+- Use `--reranker` to re-score the top documents with a cross-encoder ([details](#search))
 - Use `--filter` for metafield filtering ([details](#filtering-by-metafields))
 
 **Prompt examples:**
@@ -395,6 +440,8 @@ If you develop the tool, you can run unit tests:
 ```
 uv run pytest
 ```
+
+The command also runs the integration tests in `tests/integration`. They use a fake Jira and Confluence API instead of real requests, and they need the `bge-small-en-v1.5`, `all-MiniLM-L6-v2` and `ms-marco-MiniLM-L-6-v2` models, which are downloaded from Hugging Face on the first run.
 
 ## Good to know
 

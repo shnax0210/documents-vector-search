@@ -149,6 +149,7 @@ class DocumentCollectionCreator:
             items_to_index = []
             index_item_ids = []
             items_metadata = []
+            titles = []
 
             for document_id in batch_document_ids:
                 document_path = f"{self.collection_name}/documents/{document_id}.json"
@@ -165,6 +166,7 @@ class DocumentCollectionCreator:
                     items_to_index.append(converted_document["chunks"][chunk_number]["indexedData"])
                     index_item_ids.append(last_index_item_id)
                     items_metadata.append(converted_document.get("metadata", None))
+                    titles.append(converted_document.get("title"))
 
                     index_mapping[last_index_item_id] = {
                         "documentId": converted_document["id"],
@@ -178,7 +180,7 @@ class DocumentCollectionCreator:
                     reverse_index_mapping[converted_document["id"]].append(last_index_item_id)
 
             for indexer in self.document_indexers:
-                indexer.index_texts(index_item_ids, items_to_index, items_metadata=items_metadata)
+                indexer.index_texts(index_item_ids, items_to_index, items_metadata=items_metadata, titles=titles)
 
         for indexer in self.document_indexers:
             if not indexer.is_persistent_storage():

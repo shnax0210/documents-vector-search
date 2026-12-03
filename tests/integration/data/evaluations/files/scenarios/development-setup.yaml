@@ -1,0 +1,5 @@
+query: install python and run the setup script
+filter: folder1 = "docs"
+maxNumberOfDocuments: 1
+expectedDocuments:
+  - id: docs/setup.txt
