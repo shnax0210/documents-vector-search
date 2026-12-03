@@ -18,6 +18,7 @@
   - [Search](#search)
     - [Filtering by metafields](#filtering-by-metafields)
   - [Fetch](#fetch)
+  - [Evaluate search](#evaluate-search)
   - [Set up MCP](#set-up-mcp)
     - [Unified MCP (recommended)](#unified-mcp-recommended)
     - [Simple MCP](#simple-mcp)
