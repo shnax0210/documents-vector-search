@@ -6,11 +6,9 @@
   - [Collection structure](#collection-structure)
   - [Indexers configuration](#indexers-configuration)
 - [Setup](#setup)
-  - [Env setup](#env-setup)
-    - [Local setup](#local-setup)
-    - [Docker setup](#docker-setup)
-  - [Commands](#commands)
   - [Authentication](#authentication)
+- [CLI usage](#cli-usage)
+  - [Commands](#commands)
   - [Create collection for Confluence](#create-collection-for-confluence)
   - [Create collection for Jira](#create-collection-for-jira)
   - [Create collection for local files](#create-collection-for-local-files)
@@ -19,10 +17,13 @@
     - [Filtering by metafields](#filtering-by-metafields)
   - [Fetch](#fetch)
   - [Evaluate search](#evaluate-search)
-  - [Set up MCP](#set-up-mcp)
-    - [Unified MCP (recommended)](#unified-mcp-recommended)
-    - [Simple MCP](#simple-mcp)
+- [Set up MCP](#set-up-mcp)
+  - [Unified MCP (recommended)](#unified-mcp-recommended)
+  - [Simple MCP](#simple-mcp)
+- [Running with Docker (optional)](#running-with-docker-optional)
+- [Development](#development)
   - [Run unit tests](#run-unit-tests)
+  - [Evaluate files parsing](#evaluate-files-parsing)
 - [Good to know](#good-to-know)
 
 ## Overview
@@ -32,26 +33,26 @@ Index documents from Jira, Confluence, or local files into a local vector databa
 **Key features:**
 - Jira & Confluence (Server/Data Center and Cloud). Jira ticket = document, Confluence page = document
 - Local files (.pdf, .pptx, .docx, etc.) via [Unstructured](https://github.com/Unstructured-IO/unstructured)
-- **No data sent to third parties** (except when used as MCP with a remote AI agent)
-- Hybrid search: vector search + BM25 keyword search, merged by Reciprocal Rank Fusion, optional cross-encoder reranker
+- **No data goes to third parties** (except when a remote AI agent uses the MCP server)
+- Hybrid search: vector search + BM25 keyword search, Reciprocal Rank Fusion, and an optional cross-encoder reranker
 - Incremental updates: no need to rebuild the full index each time
 - Filter results by metafields (space, project, date, etc.)
-- Ability to extend: add more data sources, search engines, embeddings, etc.
+- Extensible design: add more data sources, search engines, or embedding models
 
 **Technologies:** SQLite ([sqlite-vec](https://github.com/asg017/sqlite-vec) and BM25), [ChromaDB](https://github.com/chroma-core/chroma), [sentence-transformers](https://pypi.org/project/sentence-transformers/), [Unstructured](https://github.com/Unstructured-IO/unstructured), [LangChain](https://python.langchain.com/docs/introduction/)
 
 More context: [Medium article](https://medium.com/@shnax0210/mcp-tool-for-vector-search-in-confluence-and-jira-6beeade658ba)
 
 **Contacts:**
-- Like it? Please star the repo
+- Like it? Star the repository
 - Found a bug? [Open an issue](https://github.com/shnax0210/documents-vector-search/issues)
-- Want to contribute? - feel free to do it via fork and sending a pull request
+- Want to contribute? Fork the repository and open a pull request
 - Want to chat? [LinkedIn](https://www.linkedin.com/in/oleksii-shnepov-841447158/)
 
 ## Updates
 
-- Check [UPDATES.md](UPDATES.md) for major updates. 
-- Some minor updates can be not added the file, so they can be found only in git history.
+- See [UPDATES.md](UPDATES.md) for major updates.
+- [UPDATES.md](UPDATES.md) may omit minor updates. See the git history for all changes.
 
 ## How it works
 
@@ -67,9 +68,9 @@ flowchart TD
     F -->|search| B
 ```
 
-1. **Create** a collection — load and index documents from Jira, Confluence, or local files. Stored in `./data/collections/{name}`
-2. **Update** — re-index only new or changed documents (much faster than full creation)
-3. **Search** — find documents by text query via CLI
+1. **Create** a collection — load and index documents from Jira, Confluence, or local files into `./data/collections/{name}`
+2. **Update** — re-index only new or changed documents (faster than a full rebuild)
+3. **Search** — find documents by text query from the CLI
 4. **MCP** — expose search as a tool for AI agents
 
 ### Collection structure
@@ -84,64 +85,41 @@ graph TD
     D --- D1["Collection metadata: name, last update time, reader config, index list"]
 ```
 
-See `./main/core/documents_collection_creator.py` for creation/update details and `./main/core/documents_collection_searcher.py` for search details.
+See `./main/core/documents_collection_creator.py` for creation and update details. See `./main/core/documents_collection_searcher.py` for search details.
 
 ### Indexers configuration
 
-When you create a collection, you can specify a list of `indexers` like: `--indexers "indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5", "indexer_SqlLiteBM25"` (it's also the default value). The indexers define what vector/keyword databases and embedding models are used. Database and embedding model are separated by `__`. For example:
-- `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5` means that SqlLite with [`sqlite-vec`](https://github.com/asg017/sqlite-vec) extension is used as vector database and [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) is used as the embedding model. You can use any embedding model from next [list](https://huggingface.co/models?pipeline_tag=sentence-similarity&library=sentence-transformers&sort=trending), you only need to add prefix `embeddings_` and replace slash symbols with `_slash_`. For example, if you want to use it with [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) embedder model, indexer name should be: `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-m3`. Models that need a query prefix or normalized embeddings (`bge-small-en-v1.5`, `snowflake-arctic-embed-m-v1.5`) are configured in `./main/indexes/indexer_factory.py`;
-- `indexer_SqlLiteBM25` means that SqlLite BM25 is used as search engine. The page title is a separate column with weight 5, words are stemmed (`porter`), and the query joins words with `OR` after it removes stopwords. Collections created before 2026/12/01 keep their content-only BM25 index and work without a rebuild.
-- `indexer_ChromaDb__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2` means that `ChromaDb` is used as vector database and [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) is used as the embedding model. Embedding model names follow the same rules as for `indexer_SqlLiteVector`.
+When you create a collection, you can pass a list of `indexers` such as `--indexers "indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5" "indexer_SqlLiteBM25"` (the default value). Each indexer name specifies the vector or keyword database and the embedding model. A double underscore (`__`) separates the database part and the embedding model part:
+- `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-small-en-v1.5` uses SQLite with the [`sqlite-vec`](https://github.com/asg017/sqlite-vec) extension as the vector database and [`BAAI/bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5) as the embedding model. You can use any [sentence-transformers model from Hugging Face](https://huggingface.co/models?pipeline_tag=sentence-similarity&library=sentence-transformers&sort=trending). Add the `embeddings_` prefix and replace `/` with `_slash_`. For example, for [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3), use `indexer_SqlLiteVector__embeddings_BAAI_slash_bge-m3`. `./main/indexes/indexer_factory.py` configures models that need a query prefix or normalized embeddings (`bge-small-en-v1.5`, `snowflake-arctic-embed-m-v1.5`).
+- `indexer_SqlLiteBM25` uses SQLite BM25 as the search engine. It indexes the page title in a separate column with weight 5 and stems words with the `porter` tokenizer. At query time, it removes stopwords and joins the remaining words with `OR`. Collections created before 2026/12/01 keep their content-only BM25 index and work without a rebuild.
+- `indexer_ChromaDb__embeddings_sentence-transformers_slash_all-MiniLM-L6-v2` uses `ChromaDb` as the vector database and [`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) as the embedding model. Embedding model names follow the same rules as for `indexer_SqlLiteVector`.
 
-You can define as many indexers as you want, their search results will be combined by Reciprocal Rank Fusion. Each indexer gives its best `--candidatePoolSize` chunks (default: `100`), the rank of a document is the rank of its best chunk, and the fusion ranks documents. Search returns the matched chunks of the top documents, up to the requested number of chunks. Each extra chunk of the same document has less value, and the value decreases slower for documents with more chunks: a big document gets more chunks only when they match well, and a document that gets no chunk is not returned.
+You can specify multiple indexers. Reciprocal Rank Fusion combines their search results. Each indexer returns its top `--candidatePoolSize` chunks (default: `100`). A document takes the rank of its best chunk, and the fusion ranks the documents. Search returns the matched chunks of the top documents, up to the requested number of chunks. Each additional chunk from the same document receives a lower score. This score decays slower for documents with more chunks, so a large document receives extra chunks only when they match well. Search omits any document that receives zero chunks.
 
 ## Setup
-
-### Env setup
-
-Either `uv` or `docker` can be used to run the project.
-
-#### Local setup
 
 1. Clone the repository
 2. Install [uv](https://docs.astral.sh/uv/)
 3. Run `uv sync` in the project root
 
-#### Docker setup
+To run the tool with Docker instead of `uv`, see [Running with Docker (optional)](#running-with-docker-optional).
 
-A `Dockerfile` is included for running the tool without installing Python or uv locally.
+### Authentication
 
-**Build the image:**
-```bash
-docker build -t documents-vector-search .
-```
+Set the required environment variables before you create or update a Jira or Confluence collection (not needed for local files):
 
-**Run any command** by passing it as arguments and mounting a local `data/` folder:
-```bash
-docker run --rm \
-  -v $(pwd)/data:/app/data \
-  -e CONF_TOKEN="${yourToken}" \
-  documents-vector-search \
-  uv run dvs.py create-confluence \
-    --collection "confluence" \
-    --url "${baseConfluenceUrl}" \
-    --cql "${confluenceQuery}"
-```
+| Platform | Type | Environment Variables |
+|---|---|---|
+| Confluence Server/DC | Bearer token (recommended) | `CONF_TOKEN` |
+| Confluence Server/DC | Login/Password | `CONF_LOGIN`, `CONF_PASSWORD` |
+| Confluence Cloud | Email/API token | `ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN` ([API tokens](https://id.atlassian.com/manage/api-tokens)) |
+| Jira Server/DC | Bearer token (recommended) | `JIRA_TOKEN` |
+| Jira Server/DC | Login/Password | `JIRA_LOGIN`, `JIRA_PASSWORD` |
+| Jira Cloud | Email/API token | `ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN` ([API tokens](https://id.atlassian.com/manage/api-tokens)) |
 
-- Mount `-v $(pwd)/data:/app/data` so collections and caches are persisted on your host machine
-- Pass credentials as `-e ENV_VAR=value` (see [Authentication](#authentication))
-- The `data/` folder structure (`collections/`, `caches/`, `local_file_input/`) is created automatically inside the container
+The tool detects Cloud vs Server from the URL. It treats URLs that end with `.atlassian.net` as Cloud.
 
-**Run the unified MCP HTTP server with Docker:**
-```bash
-docker run --rm \
-  -p 8000:8000 \
-  -v $(pwd)/data:/app/data \
-  documents-vector-search \
-  uv run dvs.py mcp --http --httpPort 8000
-```
-
-Then configure your MCP client to connect to `http://localhost:8000/mcp`.
+## CLI usage
 
 ### Commands
 
@@ -158,27 +136,12 @@ uv run dvs.py <operation> [arguments]
 | `create-files` | Create a collection from local files |
 | `update` | Re-index new and changed documents of an existing collection |
 | `search` | Search in a collection from the command line |
-| `fetch` | Fetch a document content from a collection by its id |
+| `fetch` | Fetch document content from a collection by document ID |
 | `evaluate` | Evaluate search quality of a collection with YAML search scenarios |
 | `mcp` | Run unified MCP server (all collections, stdio or HTTP) |
 | `mcp-single` | Run MCP stdio server for a single collection |
 
 Every operation has its own arguments, each with a short and a long form (e.g. `-c` / `--collection`). Run `uv run dvs.py <operation> --help` to see all of them.
-
-### Authentication
-
-Set environment variables before creating or updating Jira/Confluence collections (not needed for local files):
-
-| Platform | Type | Environment Variables |
-|---|---|---|
-| Confluence Server/DC | Bearer token (recommended) | `CONF_TOKEN` |
-| Confluence Server/DC | Login/Password | `CONF_LOGIN`, `CONF_PASSWORD` |
-| Confluence Cloud | Email/API token | `ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN` ([get token](https://id.atlassian.com/manage/api-tokens)) |
-| Jira Server/DC | Bearer token (recommended) | `JIRA_TOKEN` |
-| Jira Server/DC | Login/Password | `JIRA_LOGIN`, `JIRA_PASSWORD` |
-| Jira Cloud | Email/API token | `ATLASSIAN_EMAIL`, `ATLASSIAN_TOKEN` ([get token](https://id.atlassian.com/manage/api-tokens)) |
-
-Cloud vs Server is auto-detected: URLs ending with `.atlassian.net` are treated as Cloud.
 
 ### Create collection for Confluence
 
@@ -189,7 +152,7 @@ uv run dvs.py create-confluence \
   --cql "${confluenceQuery}"
 ```
 
-- `--collection` — name of the collection (used later for update/search). Data stored in `./data/collections/{name}`
+- `--collection` — collection name for later updates and searches. The tool stores the collection in `./data/collections/{name}`
 - `--url` — Confluence base URL (e.g., `https://confluence.example.com` or `https://your-domain.atlassian.net`)
 - `--cql` — Confluence query, e.g., `"(space = 'MySpace') AND (lastModified >= '2025-01-01')"`
 
@@ -211,10 +174,18 @@ uv run dvs.py create-jira \
 uv run dvs.py create-files --basePath "${pathToFolder}"
 ```
 
-- Collection name defaults to the last folder name. Override with `--collection {name}`
-- Unreadable files are skipped by default. Use `--failFast` to stop on first error
+- Collection name defaults to the last folder name. Override it with `--collection {name}`
+- By default, the tool skips unreadable files. Use `--failFast` to stop on the first error
 - Filter files with `--includePatterns "regex1" "regex2"` and `--excludePatterns "regex1" "regex2"`
-- Uses [Unstructured](https://github.com/Unstructured-IO/unstructured) for parsing. Some formats may need [extra software](https://docs.unstructured.io/open-source/installation/full-installation#full-installation)
+- The tool parses files with [Unstructured](https://github.com/Unstructured-IO/unstructured). The [Docker image](#running-with-docker-optional) contains all the necessary system packages. With a local `uv` setup, scanned PDFs, images and some formats (`.doc`, `.ppt`, `.rtf`, `.epub`, ...) need [extra software](https://docs.unstructured.io/open-source/installation/full-installation#full-installation)
+- `--partitionStrategy` — how the tool parses PDFs and images (default: `auto`). The collection keeps the strategy, and `update` uses it. For measurements, see [Evaluate files parsing](#evaluate-files-parsing)
+
+| Strategy | Description |
+|---|---|
+| `auto` | Reads the text layer of a PDF. If the PDF has no text layer, uses OCR (Tesseract). Best search quality for the indexing time |
+| `fast` | Reads only the text layer. Scanned PDFs and images give no text |
+| `hi_res` | Finds the page layout with a model, then reads the text or uses OCR. Better tables, but approximately 5 times slower than `auto` |
+| `ocr_only` | Uses OCR on all pages, also on PDFs that have a text layer |
 
 ### Update collection
 
@@ -234,19 +205,19 @@ uv run dvs.py search \
 - `--filter` — filter by metafields (see below)
 - `--rrfK` — RRF constant for multi-index fusion (default: `60`)
 - `--candidatePoolSize` — number of chunks that each index gives to the fusion (default: `100`)
-- `--reranker [model]` — re-score the top documents with a cross-encoder (off by default, default model: `mixedbread-ai/mxbai-rerank-base-v1`). The reranker reads the page title and the 2 best matched chunks of each document and its rank is fused with the search rank. It adds 1-6 s to each search, so use it for agents or batch jobs
+- `--reranker [model]` — re-score the top documents with a cross-encoder (off by default, default model: `mixedbread-ai/mxbai-rerank-base-v1`). The reranker reads the page title and the 2 best matched chunks of each document. Search fuses the reranker rank with the initial search rank. Reranking adds 1–6 s per query, so use it for agents or batch jobs
 - `--rerankerTopN` — number of top documents that the reranker re-scores (default: `50`)
 
 #### Filtering by metafields
 
-Works with ChromaDB, SQLite BM25 and SQLite Vector indexes.
+Filtering works with ChromaDB, SQLite BM25, and SQLite Vector indexes.
 
 **Syntax:**
 ```
 field operator "value" and/or field operator "value"
 ```
 
-Operators: `=`, `!=`, `>`, `>=`, `<`, `<=`. Use `and` / `or` to join conditions (mixing both is not supported).
+Operators: `=`, `!=`, `>`, `>=`, `<`, `<=`. Use `and` or `or` to join conditions (do not mix both in one group).
 
 **Confluence metafields:**
 
@@ -290,10 +261,10 @@ Operators: `=`, `!=`, `>`, `>=`, `<`, `<=`. Use `and` / `or` to join conditions 
 | Field | Description |
 |---|---|
 | `createdAt` | File creation date |
-| `lastModifiedAt` | Last modified date |
+| `lastModifiedAt` | Last update date |
 | `folder1` | First subfolder of the file path |
 | `folder2` | Second subfolder of the file path |
-| `folderN` | Nth subfolder of the file path (only present if path has N or more subfolders) |
+| `folderN` | Nth subfolder of the file path (present only when the path has at least N subfolders) |
 
 **Examples:**
 ```bash
@@ -338,31 +309,31 @@ uv run dvs.py evaluate \
 ```
 
 - `--scenarios` — folder with `*.yaml` scenarios (default: `./data/evaluations/{collection}/scenarios`)
-- `--minScore` — min mean score of a metric in `name=value` format, value from `0` to `1`. Can be repeated. If a mean is less than its min score, the command exits with code `1`
-- `--indexes` / `--rrfK` / `--candidatePoolSize` / `--reranker` / `--rerankerTopN` — the same as for search, use them to compare search setups
+- `--minScore` — minimum mean score for a metric in `name=value` format (`0` to `1`). Pass this flag multiple times to check several metrics. If a mean score is below its minimum, the command exits with code `1`
+- `--indexes` / `--rrfK` / `--candidatePoolSize` / `--reranker` / `--rerankerTopN` — same as in `search`. Use them to compare search setups
 
 The command writes `report.json` and `report.html` to `./data/evaluations/{collection}/reports/{timestamp}`.
 
-Metrics (calculated for each scenario on the top `maxNumberOfDocuments` results, then aggregated as mean, min, median and max):
+The command calculates these metrics for each scenario on the top `maxNumberOfDocuments` results, then aggregates them as mean, min, median, and max:
 
 | Metric | Description |
 |---|---|
 | `precision` | Found expected documents / number of results |
 | `recall` | Found expected documents / number of expected documents |
 | `f1` | Harmonic mean of precision and recall |
-| `mrr` | 1 / rank of the first expected document (0 if no expected document is found) |
+| `mrr` | 1 / rank of the first expected document (0 when the results contain no expected document) |
 | `ndcg` | Normalized discounted cumulative gain with `relevance` as gain |
 
-### Set up MCP
+## Set up MCP
 
 There are two MCP server operations:
 
 | Operation | Best for | Key differences |
 |---|---|---|
-| `dvs.py mcp` | Modern AI models | All collections in one server. AI model chooses collection, filter and number of chunks. Supports stdio and HTTP transport. |
-| `dvs.py mcp-single` | Simpler AI models or restricted setups | One collection per server. Collection, filter and other settings are hardcoded via CLI args. Stdio only. |
+| `dvs.py mcp` | Modern AI models | All collections in one server. AI model chooses collection, filter, and number of chunks. Supports stdio and HTTP transport. |
+| `dvs.py mcp-single` | Simpler AI models or restricted setups | One collection per server. CLI arguments set the collection, filter, and other options. Supports stdio only. |
 
-#### Unified MCP (recommended)
+### Unified MCP (recommended)
 
 Add to your MCP config (e.g., `.vscode/mcp.json` for VS Code + GitHub Copilot):
 
@@ -381,32 +352,32 @@ Add to your MCP config (e.g., `.vscode/mcp.json` for VS Code + GitHub Copilot):
 }
 ```
 
-- All collections from `./data/collections/` are available automatically
-- Use `--collections "name1" "name2"` to limit which collections are exposed
+- The server loads all collections from `./data/collections/` automatically
+- Use `--collections "name1" "name2"` to expose only specific collections
 - Use `--rrfK {number}` to tune Reciprocal Rank Fusion behavior for multi-index search
 - Use `--reranker` to re-score the top documents with a cross-encoder ([details](#search))
-- Use  `--defaultNumberOfChunks {number}` and `--maxNumberOfChunks {number}` to tune the number of text chunks returned by a single search
+- Use `--defaultNumberOfChunks {number}` and `--maxNumberOfChunks {number}` to set the default and maximum number of text chunks per search
 
-Or start as http server:
+Or start an HTTP server:
 
 ```bash
 uv run dvs.py mcp --http --httpPort 8000
 ```
 
-And setup mcp like:
+Then add this MCP configuration:
 
 ```json
 {
     "servers": {
         "dvs": {
             "type": "http",
-            "url": "http://localhost:8000/mcp",
+            "url": "http://localhost:8000/mcp"
         }
     }
 }
 ```
 
-#### Simple MCP
+### Simple MCP
 
 ```json
 {
@@ -425,7 +396,7 @@ And setup mcp like:
 ```
 
 - Replace `${collectionName}` and `${fullPathToRootProjectFolder}` with real values
-- Use `--maxNumberOfChunks {number}` to control how many text chunks are returned (more = better search, but may exceed model context window)
+- Use `--maxNumberOfChunks {number}` to cap the number of returned text chunks (more chunks improve recall, but may exceed the model context window)
 - Use `--rrfK {number}` to tune Reciprocal Rank Fusion behavior for multi-index search
 - Use `--reranker` to re-score the top documents with a cross-encoder ([details](#search))
 - Use `--filter` for metafield filtering ([details](#filtering-by-metafields))
@@ -433,6 +404,50 @@ And setup mcp like:
 **Prompt examples:**
 - "Find info about AI use cases, search on Confluence, include all used links"
 - "Find info about PDP carousel, search on Jira, include all used links"
+
+## Running with Docker (optional)
+
+Use the `Dockerfile` to run the tool in a container without Python or `uv` on your host machine.
+
+The build uses your local copy of the repository. The image contains all that [Unstructured](https://github.com/Unstructured-IO/unstructured) needs to parse files: Tesseract OCR (scanned PDFs and images), poppler, LibreOffice (`.doc`, `.ppt`, `.xls`), pandoc (`.rtf`, `.epub`, `.odt`), libmagic, the NLTK data and the `yolox` layout model for `--partitionStrategy hi_res`. Thus, the image size is approximately 4 GB.
+
+1. Clone the repository. Build the Docker image:
+```bash
+docker build -t documents-vector-search .
+```
+
+- OCR uses English by default. To add more [Tesseract languages](https://tesseract-ocr.github.io/tessdoc/Data-Files-in-different-versions.html), use the `TESSERACT_LANGS` build arg, e.g., `docker build --build-arg TESSERACT_LANGS="eng deu fra" -t documents-vector-search .`
+
+2. Run any command from [CLI usage](#cli-usage) with `docker run` and mount `./data`:
+```bash
+docker run --rm \
+  -v $(pwd)/data:/app/data \
+  -e CONF_TOKEN="${yourToken}" \
+  documents-vector-search \
+  uv run dvs.py create-confluence \
+    --collection "confluence" \
+    --url "${baseConfluenceUrl}" \
+    --cql "${confluenceQuery}"
+```
+
+- Mount `-v $(pwd)/data:/app/data` so collections and caches persist on your host machine
+- Pass credentials with `-e ENV_VAR=value` (see [Authentication](#authentication))
+- For `create-files`, mount the host folder that contains your files (e.g., `-v "${pathToFolder}":/app/files`) and pass `--basePath /app/files`
+- The container downloads the embedding and reranker models from Hugging Face when it uses them for the first time. To keep the models between runs, mount a named volume: `-v dvs-hf:/root/.cache/huggingface`. Docker copies the models of the image into a new volume, thus the layout model stays available
+- To run fully offline after the models are downloaded, add `-e HF_HUB_OFFLINE=1`. If there is no network and you do not set this variable, each model load waits for Hugging Face retries
+
+3. Run the unified MCP HTTP server in Docker:
+```bash
+docker run --rm \
+  -p 8000:8000 \
+  -v $(pwd)/data:/app/data \
+  documents-vector-search \
+  uv run dvs.py mcp --http --httpPort 8000
+```
+
+Then configure your MCP client to connect to `http://localhost:8000/mcp` (see [Unified MCP (recommended)](#unified-mcp-recommended)).
+
+## Development
 
 ### Run unit tests
 
@@ -442,10 +457,10 @@ If you develop the tool, you can run unit tests:
 uv run pytest
 ```
 
-The command also runs the integration tests in `tests/integration`. They use a fake Jira and Confluence API instead of real requests, and they need the `bge-small-en-v1.5`, `all-MiniLM-L6-v2` and `ms-marco-MiniLM-L-6-v2` models, which are downloaded from Hugging Face on the first run.
+This command also runs the integration tests in `tests/integration` against fake Jira and Confluence APIs. On the first run, the tests download `bge-small-en-v1.5`, `all-MiniLM-L6-v2`, and `ms-marco-MiniLM-L-6-v2` from Hugging Face.
 
 ## Good to know
 
-- **Incremental updates** — only new/changed documents are re-indexed. Uses `lastModifiedDocumentTime` from `manifest.json` (5 mins for Jira and Confluence buffer to avoid missing concurrent updates);
-- **Caching** — Jira/Confluence collection creation caches downloaded documents in `./data/caches/{hash}`. Same parameters = same cache. If you need fresh data, either run an update after creation, or delete the cache folder manually;
-- there are more parameters in each operation, use `uv run dvs.py <operation> --help` to get more.
+- **Incremental updates** — `update` re-indexes only new and changed documents. It reads `lastModifiedDocumentTime` from `manifest.json` and subtracts a 5-minute buffer for Jira and Confluence to catch concurrent updates.
+- **Caching** — Jira and Confluence collection creation caches downloaded documents in `./data/caches/{hash}`. Identical parameters reuse the same cache. To fetch fresh data, run `update` after creation or remove the cache folder.
+- **All CLI options** — run `uv run dvs.py <operation> --help` to see all parameters for an operation.
