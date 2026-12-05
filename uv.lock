@@ -520,8 +520,10 @@ dependencies = [
     { name = "requests" },
     { name = "sentence-transformers" },
     { name = "sqlite-vec" },
+    { name = "starlette" },
     { name = "toons" },
     { name = "unstructured", extra = ["all-docs"] },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -539,8 +541,10 @@ requires-dist = [
     { name = "requests", specifier = ">=2.32.5" },
     { name = "sentence-transformers", specifier = ">=5.2.0" },
     { name = "sqlite-vec", specifier = ">=0.1.9" },
+    { name = "starlette", specifier = ">=0.51.0" },
     { name = "toons", specifier = ">=0.5.3" },
     { name = "unstructured", extras = ["all-docs"], specifier = ">=0.18.24" },
+    { name = "uvicorn", specifier = ">=0.40.0" },
 ]
 
 [package.metadata.requires-dev]

@@ -151,6 +151,9 @@ class DocumentCollectionSearcher:
                               for chunk_id, mapping in zip(chunk_ids, mappings)]
         }
 
+        if document.get("title"):
+            result["title"] = document["title"]
+
         if include_all_chunks_content:
             result["allChunks"] = document["chunks"]
 

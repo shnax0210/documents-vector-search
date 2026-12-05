@@ -271,6 +271,7 @@ class DocumentCollectionCreator:
 
         return {
             "collectionName": self.collection_name,
+            "createdTime": update_time.isoformat(),
             "updatedTime": update_time.isoformat(),
             "lastModifiedDocumentTime": last_modified_document_time.isoformat(),
             "numberOfDocuments": number_of_documents,

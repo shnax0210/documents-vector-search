@@ -1,6 +1,4 @@
 import argparse
-import json
-import os
 import threading
 from typing import Annotated
 
@@ -9,19 +7,10 @@ from pydantic import Field
 
 from main.cli.base_cli_operation import BaseCliOperation
 from main.cli.cli_arguments import add_format_argument, add_searcher_arguments, build_searcher_options
+from main.core.collections_catalog import list_collections
 from main.factories.fetch_collection_factory import create_collection_fetcher
 from main.factories.search_collection_factory import create_collection_searcher
 from main.utils.formatting import format_object
-
-COLLECTIONS_BASE_PATH = "./data/collections"
-
-COLLECTION_TYPE_MAP = {
-    "confluence": "confluence",
-    "confluenceCloud": "confluence",
-    "jira": "jira",
-    "jiraCloud": "jira",
-    "localFiles": "files",
-}
 
 FILTER_FIELDS_BY_TYPE = {
     "confluence": ["space", "createdAt", "createdBy", "lastModifiedAt"],
@@ -161,34 +150,7 @@ class McpOperation(BaseCliOperation):
         mcp.run(transport="streamable-http" if args["http"] else "stdio")
 
     def __discover_collections(self, allowed_names: list[str] | None) -> list[dict]:
-        collections = []
-        for name in sorted(os.listdir(COLLECTIONS_BASE_PATH)):
-            collection_path = os.path.join(COLLECTIONS_BASE_PATH, name)
-            manifest_path = os.path.join(collection_path, "manifest.json")
-
-            if not os.path.isfile(manifest_path):
-                continue
-
-            manifest = self.__read_json_file(manifest_path)
-
-            reader_type = manifest.get("reader", {}).get("type", "")
-            collection_type = COLLECTION_TYPE_MAP.get(reader_type)
-
-            if not collection_type:
-                raise ValueError(f"Unknown reader type '{reader_type}' for collection '{name}' in manifest.json. Supported types: {COLLECTION_TYPE_MAP}")
-
-            if allowed_names is not None and name not in allowed_names:
-                continue
-            collections.append({
-                "name": name,
-                "type": collection_type,
-                "numberOfDocuments": manifest.get("numberOfDocuments"),
-            })
-        return collections
-
-    def __read_json_file(self, path: str) -> dict:
-        with open(path, "r", encoding="utf-8") as file:
-            return json.load(file)
+        return [collection for collection in list_collections() if allowed_names is None or collection["name"] in allowed_names]
 
     def __validate_collections(self, allowed_names: list[str], discovered: list[dict]) -> None:
         discovered_names = {collection["name"] for collection in discovered}

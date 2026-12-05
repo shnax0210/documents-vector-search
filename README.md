@@ -20,6 +20,7 @@
 - [Set up MCP](#set-up-mcp)
   - [Unified MCP (recommended)](#unified-mcp-recommended)
   - [Simple MCP](#simple-mcp)
+- [Web UI](#web-ui)
 - [Running with Docker (optional)](#running-with-docker-optional)
 - [Development](#development)
   - [Run unit tests](#run-unit-tests)
@@ -140,6 +141,7 @@ uv run dvs.py <operation> [arguments]
 | `evaluate` | Evaluate search and text extraction quality of a collection with YAML scenarios |
 | `mcp` | Run unified MCP server (all collections, stdio or HTTP) |
 | `mcp-single` | Run MCP stdio server for a single collection |
+| `web` | Run a local web server to manage, update, and search collections in the browser |
 
 Every operation has its own arguments, each with a short and a long form (e.g. `-c` / `--collection`). Run `uv run dvs.py <operation> --help` to see all of them.
 
@@ -418,6 +420,38 @@ Then add this MCP configuration:
 **Prompt examples:**
 - "Find info about AI use cases, search on Confluence, include all used links"
 - "Find info about PDP carousel, search on Jira, include all used links"
+
+## Web UI
+
+Start the web server:
+
+```bash
+uv run dvs.py web
+```
+
+Then open `http://127.0.0.1:8080` in your browser.
+
+- `--host` — address that the server listens on (default: `127.0.0.1`)
+- `--port` — port of the server (default: `8080`)
+- `--rrfK` / `--candidatePoolSize` / `--reranker` / `--rerankerTopN` — same as in `search` ([details](#search))
+
+The page has these tabs:
+
+| Tab | Description |
+|---|---|
+| Collections | Shows all collections from `./data/collections/` with their creation and update times. Click the name of a collection to show or hide its `manifest.json`. The Created time comes from `createdTime` in `manifest.json`. Collections created before 2026/12/05 do not have this field, so the page shows the creation time of the collection folder if the file system has it, otherwise `—`. Each row has a Search button and one button for each operation on an existing collection (`update`, `evaluate`). An operation that has only the `--collection` argument starts after you confirm it. Other operations open a form |
+| Create | Starts `create-confluence`, `create-jira`, or `create-files` |
+| Search | Searches in a collection. Each result shows the title, the URL and the matched chunks. "Show document content" shows the document content in the result, the same as `fetch` |
+| Jobs | Shows the status and the log of each job. The Cancel button stops a running job |
+| Tokens | Sets and clears the [authentication](#authentication) environment variables. The page never shows token values. It shows only whether each token is set |
+
+The server runs `create-confluence`, `create-jira`, `create-files`, `update`, and `evaluate` as `dvs.py` jobs. The server makes the form of each operation from the CLI arguments of the operation. Thus, the forms have the same fields as `uv run dvs.py <operation> --help`. Only one job runs at a time. The server rejects a new job while a job runs.
+
+The server keeps the tokens in memory only:
+- The environment variables of the server at start are the initial values of the tokens
+- When you change a token on the page, the server does not save it. The change is lost when the server stops
+
+> **Warning:** The server has no authentication. Each user who can open the page can set tokens and run jobs with them. The default host `127.0.0.1` accepts connections only from your machine. Do not use `--host 0.0.0.0` on a shared network: it exposes the tokens and the job execution to all users on the network.
 
 ## Running with Docker (optional)
 

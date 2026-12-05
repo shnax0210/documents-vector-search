@@ -83,6 +83,7 @@ def test_document_rank_is_rank_of_its_best_chunk(tmp_path):
     result = searcher.search("query", max_number_of_chunks=10)
 
     assert result_ids(result) == ["b", "c", "a"]
+    assert [document["title"] for document in result["results"]] == ["b", "c", "a"]
     assert [chunk["chunkNumber"] for chunk in result["results"][2]["matchedChunks"]] == [0, 1, 2, 3]
 
 

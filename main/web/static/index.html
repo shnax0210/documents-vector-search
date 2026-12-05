@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documents Vector Search</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --text: #1f2328; --muted: #59636e; --border: #d1d9e0; --border-strong: #b7c0ca; --surface: #ffffff; --page: #f3f5f7; --subtle: #f6f8fa;
+    --accent: #0969da; --accent-hover: #0757b8; --accent-soft: #ddf4ff;
+    --ok-text: #116329; --ok-bg: #dafbe1; --error-text: #a40e26; --error-bg: #ffebe9; --run-text: #0550ae; --run-bg: #ddf4ff; --neutral-text: #3d444d; --neutral-bg: #e6eaef;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); background: var(--page); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+
+  header { display: flex; align-items: center; gap: 32px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  header h1 { margin: 0; font-size: 17px; white-space: nowrap; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 14px 12px 12px; color: var(--muted); font-weight: 500; }
+  nav button:hover { color: var(--text); background: none; border-bottom-color: var(--border-strong); }
+  nav button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; }
+  section.card, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .panel { margin-top: 16px; }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .spacer { flex: 1; }
+  h2 { margin: 0; font-size: 18px; }
+  h3 { margin: 0; font-size: 15px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  [hidden] { display: none !important; }
+
+  button { font: inherit; font-weight: 500; cursor: pointer; padding: 5px 14px; min-height: 32px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--subtle); color: var(--text); white-space: nowrap; }
+  button:hover { background: #eaeef2; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.small { padding: 2px 10px; min-height: 28px; font-size: 13px; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+  input, select, textarea { font: inherit; color: var(--text); padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
+  input[type=text], input[type=password], input[type=number], select, textarea { width: 100%; }
+  input:disabled { background: var(--subtle); color: var(--muted); }
+  textarea { min-height: 72px; font-family: var(--mono); font-size: 13px; resize: vertical; }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 6px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { padding-left: 10px; }
+  th:last-child, td:last-child { padding-right: 10px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; vertical-align: bottom; background: var(--subtle); }
+  tbody tr:hover td { background: #f8fafc; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.empty { text-align: center; padding: 24px; }
+  table.middle td { vertical-align: middle; }
+
+  .collection-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 0; padding: 2px 4px; margin: -2px -4px; border: none; background: none; font-weight: 600; text-align: left; white-space: normal; }
+  .collection-toggle:hover { background: none; color: var(--accent); }
+  .chevron { flex: none; width: 7px; height: 7px; margin: 0 2px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 0.15s; }
+  .collection-toggle[aria-expanded=true] .chevron { transform: rotate(45deg); }
+  tr.manifest-row > td, tbody tr.manifest-row:hover > td { background: var(--subtle); padding: 8px 10px 12px 32px; }
+  .manifest-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  pre.json { max-height: 24rem; overflow: auto; background: var(--surface); }
+  .json-key { color: #0550ae; }
+  .json-string { color: #116329; }
+  .json-number { color: #953800; }
+  .json-literal { color: #6639ba; font-weight: 600; }
+  @media (min-width: 1280px) { .job-args { max-width: 30rem; } }
+  .nowrap { white-space: nowrap; }
+  .row-actions { display: flex; gap: 4px; }
+  td.actions, th.actions { position: sticky; right: 0; width: 1%; background: var(--surface); }
+  th.actions { background: var(--subtle); }
+
+  .badge { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 20px; white-space: nowrap; background: var(--neutral-bg); color: var(--neutral-text); }
+  .badge.status-set, .badge.status-succeeded { background: var(--ok-bg); color: var(--ok-text); }
+  .badge.status-not-set, .badge.status-failed { background: var(--error-bg); color: var(--error-text); }
+  .badge.status-running { background: var(--run-bg); color: var(--run-text); }
+  .badge.status-cancelled { background: var(--neutral-bg); color: var(--neutral-text); }
+
+  .form { max-width: 760px; }
+  .field { margin-bottom: 16px; }
+  .field > label { display: block; margin-bottom: 4px; font-weight: 600; }
+  .field label.option { font-family: var(--mono); font-size: 13px; }
+  .field label.check { display: flex; align-items: center; gap: 8px; }
+  .field .help { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .required { color: var(--error-text); }
+  .inline { display: flex; gap: 8px; align-items: center; }
+  .inline label { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-family: inherit; font-weight: 500; }
+  .form-actions { display: flex; gap: 8px; padding-top: 4px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-bottom: 16px; }
+  .grid .field { margin-bottom: 0; }
+
+  .segmented { display: inline-flex; margin: 0 0 12px; padding: 0; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+  .segmented legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .segmented label { display: block; cursor: pointer; }
+  .segmented input { position: absolute; opacity: 0; }
+  .segmented span { display: block; padding: 7px 18px; font-weight: 500; border-left: 1px solid var(--border-strong); background: var(--surface); }
+  .segmented label:first-of-type span { border-left: none; }
+  .segmented input:checked + span { background: var(--accent); color: #fff; }
+  .segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -4px; }
+
+  pre { margin: 0; padding: 10px 12px; background: var(--subtle); border: 1px solid var(--border); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 var(--mono); }
+  pre.terminal { background: #0d1117; color: #e6edf3; border-color: #0d1117; max-height: 30rem; overflow: auto; }
+  pre.command { margin-bottom: 12px; }
+
+  #error { display: none; margin-bottom: 16px; padding: 10px 14px; border: 1px solid #ff8182; border-radius: 8px; background: var(--error-bg); color: var(--error-text); }
+  #error.visible { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  #error span, #operation-dialog-error { white-space: pre-wrap; }
+  #operation-dialog-error { color: var(--error-text); }
+
+  #search-summary { margin: 16px 0 12px; }
+  .result { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; background: var(--surface); }
+  .result-title { font-size: 15px; overflow-wrap: anywhere; }
+  .result-url { margin-top: 2px; font-size: 12.5px; overflow-wrap: anywhere; }
+  .result-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 8px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; font-size: 13px; padding: 2px 0; }
+  details pre { margin-top: 6px; max-height: 18rem; overflow: auto; }
+  .document-section { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .disclosure { display: inline-flex; align-items: center; gap: 8px; min-height: 0; padding: 4px 6px; margin-left: -6px; border: none; background: none; color: var(--accent); font-size: 13px; }
+  .disclosure:hover { background: var(--accent-soft); }
+  .disclosure .chevron { border-color: var(--accent); }
+  .disclosure[aria-expanded=true] .chevron { transform: rotate(45deg); }
+  .document-content { margin-top: 8px; }
+  .document-content p { margin-bottom: 6px; font-size: 12.5px; overflow-wrap: anywhere; }
+  .document-text { max-height: 28rem; overflow: auto; background: var(--surface); font-size: 13px; line-height: 1.6; }
+  .document-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+
+  .busy { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .spinner { flex: none; width: 16px; height: 16px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+  tr.selected td { background: var(--subtle); }
+  tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .job-args { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
+  .panel-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+
+  dialog { width: min(760px, 92vw); max-height: 88vh; padding: 0; border: none; border-radius: 12px; box-shadow: 0 16px 48px rgba(31, 35, 40, 0.3); color: var(--text); }
+  dialog::backdrop { background: rgba(31, 35, 40, 0.5); }
+  dialog form { display: flex; flex-direction: column; max-height: 88vh; }
+  .dialog-header, .dialog-footer { padding: 16px 20px; }
+  .dialog-header { border-bottom: 1px solid var(--border); }
+  .dialog-body { padding: 16px 20px; overflow: auto; }
+  .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border); background: var(--subtle); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Documents Vector Search</h1>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="collections" aria-selected="true">Collections</button>
+    <button role="tab" data-tab="create" aria-selected="false">Create</button>
+    <button role="tab" data-tab="search" aria-selected="false">Search</button>
+    <button role="tab" data-tab="jobs" aria-selected="false">Jobs</button>
+    <button role="tab" data-tab="tokens" aria-selected="false">Tokens</button>
+  </nav>
+</header>
+<main>
+  <div id="error" role="alert"><span id="error-text"></span><button id="error-close" class="small" type="button">Close</button></div>
+
+  <section id="tab-collections" class="card">
+    <div class="card-header"><h2>Collections</h2><span id="collections-count" class="muted"></span><span class="spacer"></span><button id="collections-refresh" type="button">Refresh</button></div>
+    <div class="table-wrap">
+      <table class="middle">
+        <thead><tr><th>Name</th><th>Created</th><th>Updated</th><th class="actions">Actions</th></tr></thead>
+        <tbody id="collections-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-create" class="card" hidden>
+    <div class="card-header"><h2>Create collection</h2></div>
+    <fieldset id="create-sources" class="segmented"><legend>Source</legend></fieldset>
+    <p id="create-help" class="muted"></p>
+    <form id="create-form" class="form">
+      <div id="create-fields"></div>
+      <div class="form-actions"><button class="primary" type="submit">Start job</button></div>
+    </form>
+  </section>
+
+  <section id="tab-search" class="card" hidden>
+    <div class="card-header"><h2>Search</h2></div>
+    <form id="search-form" class="form">
+      <div class="grid">
+        <div class="field"><label for="search-collection">Collection</label><select id="search-collection" required></select></div>
+        <div class="field"><label for="search-max-documents">Max documents</label><input id="search-max-documents" type="number" min="1" step="1" placeholder="10"></div>
+        <div class="field"><label for="search-max-chunks">Max chunks</label><input id="search-max-chunks" type="number" min="1" step="1" placeholder="3 × documents"></div>
+      </div>
+      <div class="field"><label for="search-query">Query <span class="required">*</span></label><input id="search-query" type="text" required></div>
+      <div class="field"><label for="search-filter">Filter</label><input id="search-filter" type="text" placeholder='space = "SPACE_KEY" and lastModifiedAt > "2026-01-01"'></div>
+      <div class="form-actions"><button id="search-submit" class="primary" type="submit">Search</button><span id="search-status" class="busy" role="status" hidden><span class="spinner" aria-hidden="true"></span>Searching…</span></div>
+    </form>
+    <div id="search-summary" class="muted"></div>
+    <div id="search-results"></div>
+  </section>
+
+  <section id="tab-jobs" class="card" hidden>
+    <div class="card-header"><h2>Jobs</h2><span class="spacer"></span><button id="jobs-refresh" type="button">Refresh</button></div>
+    <div class="table-wrap">
+      <table class="middle">
+        <thead><tr><th>ID</th><th>Operation</th><th>Arguments</th><th>Status</th><th class="num">Exit code</th><th>Started</th><th>Finished</th><th class="actions">Actions</th></tr></thead>
+        <tbody id="jobs-body"></tbody>
+      </table>
+    </div>
+    <div id="job-panel" class="panel" hidden>
+      <div class="panel-header"><h3 id="job-title"></h3><span id="job-status"></span></div>
+      <pre id="job-argv" class="command"></pre>
+      <pre id="job-log" class="terminal"></pre>
+    </div>
+  </section>
+
+  <section id="tab-tokens" class="card" hidden>
+    <div class="card-header"><h2>Tokens</h2></div>
+    <p class="muted">The server keeps tokens in memory only. Jobs get them as environment variables. Type a value to set a token. Empty fields do not change.</p>
+    <form id="tokens-form">
+      <div class="table-wrap">
+        <table class="middle">
+          <thead><tr><th>Name</th><th>Status</th><th>New value</th><th class="actions"></th></tr></thead>
+          <tbody id="tokens-body"></tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+  </section>
+</main>
+
+<dialog id="operation-dialog" aria-labelledby="operation-dialog-title">
+  <form id="operation-dialog-form">
+    <div class="dialog-header"><h2 id="operation-dialog-title"></h2></div>
+    <div class="dialog-body">
+      <p id="operation-dialog-help" class="muted"></p>
+      <p id="operation-dialog-error" role="alert" hidden></p>
+      <div id="operation-dialog-fields"></div>
+    </div>
+    <div class="dialog-footer"><button id="operation-dialog-cancel" type="button">Cancel</button><button class="primary" type="submit">Start job</button></div>
+  </form>
+</dialog>
+<script>
+const POLL_INTERVAL_MS = 2000;
+const DOCUMENT_PAGE_LINES = 200;
+const CREATE_OPERATION_PREFIX = "create-";
+
+let operations = [];
+let collections = [];
+const expandedCollections = new Set();
+let dialogOperation = null;
+let selectedJobId = null;
+let jobStatuses = {};
+let pollTimer = null;
+
+const byId = (id) => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on")) element.addEventListener(key.slice(2), value);
+    else if (key in element) element[key] = value;
+    else element.setAttribute(key, value);
+  }
+  element.append(...children.flat().filter((child) => child != null).map((child) => child instanceof Node ? child : String(child)));
+  return element;
+}
+
+function showError(error) {
+  console.error(error);
+  const dialogOpen = byId("operation-dialog").open;
+  const target = byId(dialogOpen ? "operation-dialog-error" : "error-text");
+  target.textContent = error.message ?? String(error);
+  target.hidden = false;
+  if (!dialogOpen) byId("error").classList.add("visible");
+}
+
+function clearError() {
+  byId("error").classList.remove("visible");
+}
+
+function guarded(action) {
+  return async (...args) => {
+    try {
+      await action(...args);
+    } catch (error) {
+      showError(error);
+    }
+  };
+}
+
+async function api(method, path, body) {
+  const response = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!response.ok) throw new Error(data?.error ?? `${response.status} ${response.statusText}`);
+  return data;
+}
+
+function safeUrl(url) {
+  return typeof url === "string" && /^https?:\/\//i.test(url) ? url : null;
+}
+
+function link(url, text) {
+  const href = safeUrl(url);
+  return href ? el("a", { href, target: "_blank", rel: "noopener noreferrer" }, text) : text;
+}
+
+function formatTime(value, length = 16) {
+  return value ? value.replace("T", " ").slice(0, length) : "";
+}
+
+function capitalize(text) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function breakable(text) {
+  return text.split(/(?<=[_\-./])/).flatMap((part, index) => index ? [el("wbr"), part] : [part]);
+}
+
+function showTab(name) {
+  for (const button of byId("tabs").querySelectorAll("button")) {
+    button.setAttribute("aria-selected", String(button.dataset.tab === name));
+    byId(`tab-${button.dataset.tab}`).hidden = button.dataset.tab !== name;
+  }
+}
+
+const isCreateOperation = (operation) => operation.name.startsWith(CREATE_OPERATION_PREFIX);
+
+const createOperationLabel = (operation) => capitalize(operation.name.slice(CREATE_OPERATION_PREFIX.length).replaceAll("-", " "));
+
+const collectionOperationLabel = (operation) => capitalize(operation.name.replaceAll("-", " "));
+
+function indexerLabelParts(indexerName) {
+  const [kind, embeddings] = indexerName.replace(/^indexer_/, "").split("__");
+  if (!embeddings) return [kind.replace(/^SqlLite/, "")];
+  return [kind, embeddings.replace(/^embeddings_/, "").split("_slash_").pop()];
+}
+
+const JSON_TOKEN_PATTERN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+
+function jsonTokenNodes([token, string, colon]) {
+  if (colon) return [el("span", { className: "json-key" }, string), colon];
+  if (string) return [el("span", { className: "json-string" }, token)];
+  return [el("span", { className: /^[tfn]/.test(token) ? "json-literal" : "json-number" }, token)];
+}
+
+function highlightedJson(text) {
+  const nodes = [];
+  let position = 0;
+  for (const match of text.matchAll(JSON_TOKEN_PATTERN)) {
+    nodes.push(text.slice(position, match.index), ...jsonTokenNodes(match));
+    position = match.index + match[0].length;
+  }
+  nodes.push(text.slice(position));
+  return nodes;
+}
+
+async function copyText(button, text) {
+  await navigator.clipboard.writeText(text);
+  button.textContent = "Copied";
+  setTimeout(() => { button.textContent = "Copy"; }, 1500);
+}
+
+function manifestRow(collection, id) {
+  const text = JSON.stringify(collection.manifest, null, 2);
+  const copyButton = el("button", { type: "button", className: "small", "aria-label": `Copy manifest.json of ${collection.name}` }, "Copy");
+  copyButton.addEventListener("click", guarded(() => copyText(copyButton, text)));
+  return el("tr", { className: "manifest-row", id, hidden: !expandedCollections.has(collection.name) },
+    el("td", { colSpan: 4 },
+      el("div", { className: "manifest-toolbar" }, el("span", { className: "muted mono" }, "manifest.json"), copyButton),
+      el("pre", { className: "json", tabIndex: 0, "aria-label": `manifest.json of ${collection.name}` }, highlightedJson(text))));
+}
+
+function toggleCollection(button, details, name) {
+  const expanded = !expandedCollections.delete(name);
+  if (expanded) expandedCollections.add(name);
+  button.setAttribute("aria-expanded", String(expanded));
+  details.hidden = !expanded;
+}
+
+function collectionActions(collection) {
+  return el("div", { className: "row-actions" },
+    el("button", { type: "button", className: "small", onclick: () => openSearch(collection.name) }, "Search"),
+    operations.filter((operation) => !isCreateOperation(operation)).map((operation) =>
+      el("button", { type: "button", className: "small", title: operation.help ?? "", onclick: guarded(() => runCollectionOperation(operation, collection.name)) },
+        collectionOperationLabel(operation))));
+}
+
+function timeCell(value) {
+  return el("td", { className: "time", title: value ?? "" }, formatTime(value) || "—");
+}
+
+function collectionRows(collection, index) {
+  const details = manifestRow(collection, `collection-manifest-${index}`);
+  const toggle = el("button", { type: "button", className: "collection-toggle", "aria-expanded": String(!details.hidden), "aria-controls": details.id },
+    el("span", { className: "chevron", "aria-hidden": "true" }), el("span", {}, breakable(collection.name)));
+  toggle.addEventListener("click", () => toggleCollection(toggle, details, collection.name));
+  return [el("tr", {},
+    el("td", {}, toggle),
+    timeCell(collection.createdTime),
+    timeCell(collection.manifest.updatedTime),
+    el("td", { className: "actions" }, collectionActions(collection))), details];
+}
+
+function renderCollections() {
+  byId("collections-count").textContent = `${collections.length} total`;
+  byId("collections-body").replaceChildren(...collections.flatMap(collectionRows));
+  if (!collections.length) byId("collections-body").append(el("tr", {}, el("td", { colSpan: 4, className: "empty muted" }, "No collections. Use Create to add one.")));
+
+  const select = byId("search-collection");
+  const selected = select.value;
+  select.replaceChildren(...collections.map((collection) => el("option", { value: collection.name }, collection.name)));
+  if (collections.some((collection) => collection.name === selected)) select.value = selected;
+}
+
+async function loadCollections() {
+  collections = await api("GET", "/api/collections");
+  renderCollections();
+}
+
+function openSearch(collectionName) {
+  byId("search-collection").value = collectionName;
+  showTab("search");
+  byId("search-query").focus();
+}
+
+async function runCollectionOperation(operation, collectionName) {
+  if (operation.fields.some((field) => field.dest !== "collection")) return openOperationDialog(operation, collectionName);
+  if (!confirm(`Start '${operation.name}' for collection '${collectionName}'?`)) return;
+  await startJob(operation.name, { collection: collectionName });
+}
+
+function openOperationDialog(operation, collectionName) {
+  dialogOperation = operation;
+  byId("operation-dialog-title").textContent = `${collectionOperationLabel(operation)} collection`;
+  byId("operation-dialog-help").textContent = operation.help ?? "";
+  byId("operation-dialog-error").hidden = true;
+  renderFields(byId("operation-dialog-fields"), operation, { collection: collectionName });
+  byId("operation-dialog").showModal();
+}
+
+async function loadTokens() {
+  const tokens = await api("GET", "/api/tokens");
+  byId("tokens-body").replaceChildren(...tokens.map((token) => el("tr", {},
+    el("td", { className: "mono" }, token.name),
+    el("td", {}, el("span", { className: `badge ${token.isSet ? "status-set" : "status-not-set"}` }, token.isSet ? "set" : "not set")),
+    el("td", {}, el("input", { type: "password", name: token.name, autocomplete: "off", "aria-label": `New value of ${token.name}`, placeholder: token.isSet ? "Type to replace" : "Type to set" })),
+    el("td", { className: "actions" }, el("button", { type: "button", className: "small", disabled: !token.isSet, onclick: guarded(() => saveTokens({ [token.name]: "" })) }, "Clear")),
+  )));
+}
+
+async function saveTokens(values) {
+  if (!Object.keys(values).length) return;
+  await api("PUT", "/api/tokens", values);
+  await loadTokens();
+}
+
+function typedTokens() {
+  const inputs = [...byId("tokens-body").querySelectorAll("input")].filter((input) => input.value !== "");
+  return Object.fromEntries(inputs.map((input) => [input.name, input.value]));
+}
+
+function textOrUndefined(value) {
+  return value === "" ? undefined : value;
+}
+
+const FIELD_KINDS = {
+  flag: {
+    inlineLabel: true,
+    render: (field) => el("input", { type: "checkbox", checked: field.default === true }),
+    read: (input) => input.checked || undefined,
+  },
+  list: {
+    render: (field) => el("textarea", { required: field.required, placeholder: "One value per line", value: (field.default ?? []).join("\n") }),
+    read: (input) => {
+      const values = input.value.split("\n").map((line) => line.trim()).filter(Boolean);
+      return values.length ? values : undefined;
+    },
+  },
+  optionalValue: {
+    render: () => {
+      const text = el("input", { type: "text", disabled: true, placeholder: "Empty = use the default value" });
+      const enabled = el("input", { type: "checkbox", onchange: () => { text.disabled = !enabled.checked; } });
+      return el("div", { className: "inline" }, el("label", {}, enabled, "Enable"), text);
+    },
+    read: (container) => {
+      const [enabled, text] = container.querySelectorAll("input");
+      return enabled.checked ? text.value : undefined;
+    },
+  },
+  int: {
+    render: (field) => el("input", { type: "number", step: 1, required: field.required, value: field.default ?? "" }),
+    read: (input) => input.value === "" ? undefined : Number(input.value),
+  },
+  text: {
+    render: (field) => {
+      if (!field.choices) return el("input", { type: "text", required: field.required, value: field.default ?? "" });
+      const options = field.default == null ? ["", ...field.choices] : field.choices;
+      return el("select", { required: field.required },
+        options.map((choice) => el("option", { value: choice, selected: choice === field.default }, choice)));
+    },
+    read: (input) => textOrUndefined(input.value),
+  },
+  existingCollection: {
+    render: (field, context) => el("select", { required: field.required },
+      collections.map((collection) => el("option", { value: collection.name, selected: collection.name === context.collection }, collection.name))),
+    read: (input) => textOrUndefined(input.value),
+  },
+};
+
+function fieldKind(operation, field) {
+  const kindName = !isCreateOperation(operation) && field.dest === "collection" ? "existingCollection" : field.kind;
+  const kind = FIELD_KINDS[kindName];
+  if (!kind) throw new Error(`Unknown field kind '${field.kind}' for '${field.option}'`);
+  return kind;
+}
+
+function renderField(operation, field, context) {
+  const kind = fieldKind(operation, field);
+  const input = kind.render(field, context);
+  input.dataset.dest = field.dest;
+  input.id = `field-${operation.name}-${field.dest}`;
+  const labelText = [field.option, field.required ? el("span", { className: "required" }, " *") : null];
+  return el("div", { className: "field" },
+    kind.inlineLabel ? el("label", { className: "option check" }, input, labelText) : [el("label", { className: "option", htmlFor: input.id }, labelText), input],
+    field.help ? el("div", { className: "help" }, field.help) : null);
+}
+
+function renderFields(container, operation, context = {}) {
+  container.replaceChildren(...operation.fields.map((field) => renderField(operation, field, context)));
+}
+
+function readValues(container, operation) {
+  const values = {};
+  for (const field of operation.fields) {
+    const input = container.querySelector(`[data-dest="${CSS.escape(field.dest)}"]`);
+    const value = fieldKind(operation, field).read(input);
+    if (value !== undefined) values[field.dest] = value;
+  }
+  return values;
+}
+
+function selectedCreateOperation() {
+  const name = byId("create-sources").querySelector("input:checked")?.value;
+  return operations.find((operation) => operation.name === name);
+}
+
+function renderCreateForm() {
+  const operation = selectedCreateOperation();
+  byId("create-help").textContent = operation?.help ?? "";
+  if (operation) renderFields(byId("create-fields"), operation);
+  else byId("create-fields").replaceChildren();
+}
+
+async function loadOperations() {
+  operations = await api("GET", "/api/operations");
+  const createOperations = operations.filter(isCreateOperation);
+  byId("create-sources").replaceChildren(el("legend", {}, "Source"), ...createOperations.map((operation, index) =>
+    el("label", {}, el("input", { type: "radio", name: "create-source", value: operation.name, checked: index === 0, onchange: guarded(renderCreateForm) }),
+      el("span", {}, createOperationLabel(operation)))));
+  renderCreateForm();
+}
+
+async function startJob(operation, values) {
+  const job = await api("POST", "/api/jobs", { operation, values });
+  selectedJobId = job.id;
+  jobStatuses[job.id] = "running";
+  showTab("jobs");
+  await refreshJobs();
+}
+
+function lastCarriageReturnSegments(log) {
+  return log.split("\n").map((line) => line.replace(/\r+$/, "").split("\r").pop()).join("\n");
+}
+
+function statusBadge(status) {
+  return el("span", { className: `badge status-${status}` }, status);
+}
+
+function renderJobs(jobs) {
+  byId("jobs-body").replaceChildren(...jobs.map((job) => el("tr", { className: job.id === selectedJobId ? "selected" : "" },
+    el("td", { className: "mono" }, job.id),
+    el("td", { className: "nowrap" }, job.operation),
+    el("td", {}, el("div", { className: "job-args", title: (job.argv ?? []).join(" ") }, (job.argv ?? []).join(" "))),
+    el("td", {}, statusBadge(job.status)),
+    el("td", { className: "num" }, job.exitCode ?? ""),
+    el("td", { className: "time", title: job.startedAt ?? "" }, formatTime(job.startedAt, 19)),
+    el("td", { className: "time", title: job.finishedAt ?? "" }, formatTime(job.finishedAt, 19)),
+    el("td", { className: "actions" }, el("div", { className: "row-actions" },
+      el("button", { type: "button", className: "small", onclick: guarded(() => { selectedJobId = job.id; return refreshJobs(); }) }, "Log"),
+      el("button", { type: "button", className: "small", disabled: job.status !== "running", onclick: guarded(() => cancelJob(job.id)) }, "Cancel"))),
+  )));
+  if (!jobs.length) byId("jobs-body").append(el("tr", {}, el("td", { colSpan: 8, className: "empty muted" }, "No jobs. Start one from Create or from a collection row.")));
+}
+
+async function renderSelectedJob() {
+  byId("job-panel").hidden = selectedJobId == null;
+  if (selectedJobId == null) return;
+  const job = await api("GET", `/api/jobs/${encodeURIComponent(selectedJobId)}`);
+  byId("job-title").textContent = `Job ${job.id}: ${job.operation}`;
+  byId("job-status").replaceChildren(statusBadge(job.status));
+  byId("job-argv").textContent = `$ dvs.py ${job.operation} ${(job.argv ?? []).join(" ")}`;
+  const log = byId("job-log");
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+  log.textContent = lastCarriageReturnSegments(job.log ?? "") || "No output yet.";
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+async function refreshJobs() {
+  clearTimeout(pollTimer);
+  const jobs = await api("GET", "/api/jobs");
+  const jobFinished = jobs.some((job) => jobStatuses[job.id] === "running" && job.status !== "running");
+  jobStatuses = Object.fromEntries(jobs.map((job) => [job.id, job.status]));
+  selectedJobId ??= jobs.find((job) => job.status === "running")?.id ?? null;
+  renderJobs(jobs);
+  await renderSelectedJob();
+  if (jobFinished) await loadCollections();
+  if (jobs.some((job) => job.status === "running")) pollTimer = setTimeout(guarded(refreshJobs), POLL_INTERVAL_MS);
+}
+
+async function cancelJob(id) {
+  await api("POST", `/api/jobs/${encodeURIComponent(id)}/cancel`);
+  await refreshJobs();
+}
+
+function searchBody() {
+  const body = {
+    collection: byId("search-collection").value,
+    query: byId("search-query").value,
+    filter: textOrUndefined(byId("search-filter").value.trim()),
+    maxNumberOfDocuments: textOrUndefined(byId("search-max-documents").value),
+    maxNumberOfChunks: textOrUndefined(byId("search-max-chunks").value),
+  };
+  for (const key of ["maxNumberOfDocuments", "maxNumberOfChunks"]) if (body[key] !== undefined) body[key] = Number(body[key]);
+  return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
+}
+
+function entriesText(object, excludedKeys = []) {
+  return Object.entries(object ?? {})
+    .filter(([key]) => !excludedKeys.includes(key))
+    .map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : value}`)
+    .join(", ");
+}
+
+function busyIndicator(text) {
+  return el("span", { className: "busy", role: "status", hidden: true }, el("span", { className: "spinner", "aria-hidden": "true" }), text);
+}
+
+function documentSection(collectionName, id, contentId) {
+  const label = el("span", {}, "Show document content");
+  const toggle = el("button", { type: "button", className: "disclosure", "aria-expanded": "false", "aria-controls": contentId },
+    el("span", { className: "chevron", "aria-hidden": "true" }), label);
+  const info = el("p", { className: "muted" });
+  const metadata = el("p", { className: "muted" });
+  const text = el("pre", { className: "document-text", tabIndex: 0, hidden: true, "aria-label": `Content of ${id}` });
+  const more = el("button", { type: "button", className: "small", hidden: true }, "Next lines");
+  const status = busyIndicator("Loading document…");
+  const content = el("div", { id: contentId, className: "document-content", hidden: true }, info, metadata, text, el("div", { className: "document-actions" }, more, status));
+  let endLine = 0;
+
+  const loadLines = guarded(async (startLine) => {
+    status.hidden = false;
+    more.disabled = true;
+    try {
+      const fetched = await api("GET", `/api/collections/${encodeURIComponent(collectionName)}/documents/${encodeURIComponent(id)}?startLine=${startLine}&endLine=${startLine + DOCUMENT_PAGE_LINES - 1}`);
+      endLine = fetched.endLine;
+      info.textContent = `Lines ${fetched.startLine}–${fetched.endLine} of ${fetched.totalLines}`;
+      metadata.textContent = entriesText(fetched.metadata);
+      text.textContent = fetched.text || "The document has no text.";
+      text.hidden = false;
+      text.scrollTop = 0;
+      more.hidden = !(fetched.totalLines > endLine);
+    } finally {
+      status.hidden = true;
+      more.disabled = false;
+    }
+  });
+
+  toggle.addEventListener("click", () => {
+    const expanded = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(expanded));
+    label.textContent = expanded ? "Hide document content" : "Show document content";
+    content.hidden = !expanded;
+    if (expanded && text.hidden && status.hidden) loadLines(1);
+  });
+  more.addEventListener("click", () => loadLines(endLine + 1));
+  return el("div", { className: "document-section" }, toggle, content);
+}
+
+function renderResult(collectionName, result, index) {
+  return el("article", { className: "result" },
+    el("h3", { className: "result-title" }, link(result.url, result.title ?? result.id)),
+    result.url ? el("div", { className: "result-url mono" }, link(result.url, result.url)) : null,
+    el("div", { className: "result-meta" },
+      el("span", {}, "ID: ", el("span", { className: "mono" }, result.id)),
+      el("span", {}, "Path: ", el("span", { className: "mono" }, result.path ?? "")),
+      result.lastModifiedAt ? el("span", { title: result.lastModifiedAt }, `Last modified: ${formatTime(result.lastModifiedAt)}`) : null,
+      el("span", {}, `${(result.matchedChunks ?? []).length} matched chunks`)),
+    (result.matchedChunks ?? []).map((chunk) => el("details", { open: true },
+      el("summary", {}, `Chunk ${chunk.chunkNumber} · score ${Number(chunk.score).toFixed(4)}`),
+      entriesText(chunk, ["chunkNumber", "score", "content"]) ? el("div", { className: "muted" }, entriesText(chunk, ["chunkNumber", "score", "content"])) : null,
+      el("pre", {}, chunk.content ?? ""))),
+    documentSection(collectionName, result.id, `document-content-${index}`));
+}
+
+async function search() {
+  const button = byId("search-submit");
+  button.disabled = true;
+  byId("search-status").hidden = false;
+  try {
+    const response = await api("POST", "/api/search", searchBody());
+    const indexers = Array.isArray(response.indexers) ? response.indexers.map((indexer) => indexerLabelParts(indexer.name ?? indexer).join(" · ")).join(", ") : response.indexers;
+    byId("search-summary").textContent = `${response.results.length} results in '${response.collection}' · Indexers: ${indexers ?? ""} · Reranker: ${response.reranker ?? "off"}`;
+    byId("search-results").replaceChildren(...response.results.map((result, index) => renderResult(response.collection, result, index)));
+  } finally {
+    button.disabled = false;
+    byId("search-status").hidden = true;
+  }
+}
+
+byId("tabs").addEventListener("click", (event) => { if (event.target.dataset.tab) showTab(event.target.dataset.tab); });
+byId("error-close").addEventListener("click", clearError);
+byId("collections-refresh").addEventListener("click", guarded(loadCollections));
+byId("jobs-refresh").addEventListener("click", guarded(refreshJobs));
+byId("tokens-form").addEventListener("submit", guarded(async (event) => { event.preventDefault(); await saveTokens(typedTokens()); }));
+byId("create-form").addEventListener("submit", guarded(async (event) => {
+  event.preventDefault();
+  const operation = selectedCreateOperation();
+  await startJob(operation.name, readValues(byId("create-fields"), operation));
+}));
+byId("operation-dialog-form").addEventListener("submit", guarded(async (event) => {
+  event.preventDefault();
+  await startJob(dialogOperation.name, readValues(byId("operation-dialog-fields"), dialogOperation));
+  byId("operation-dialog").close();
+}));
+byId("operation-dialog-cancel").addEventListener("click", () => byId("operation-dialog").close());
+byId("search-form").addEventListener("submit", guarded(async (event) => { event.preventDefault(); await search(); }));
+guarded(async () => { await loadOperations(); await loadCollections(); })();
+for (const load of [loadTokens, refreshJobs]) guarded(load)();
+</script>
+</body>
+</html>

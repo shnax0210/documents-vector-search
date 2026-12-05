@@ -1,5 +1,13 @@
 # Updates
 
+## 2026/12/05 — Web UI: `dvs.py web`
+- New `web` operation: `uv run dvs.py web` starts a local web server (default `http://127.0.0.1:8080`, change it with `--host` and `--port`). The searcher arguments are the same as in `mcp`;
+- The page shows all collections and lets you set tokens, create, update, evaluate, and search collections;
+- Create, update and evaluate run as `dvs.py` jobs with a live log. The forms come from the CLI arguments of each operation. Only one job runs at a time;
+- New collections keep their creation time in `createdTime` of `manifest.json`. `update` keeps it;
+- Search results of `search`, `mcp` and `mcp-single` have a `title` field when the document has a title (Confluence: the path of page titles);
+- The server has no authentication and keeps tokens in memory only. Do not use `--host 0.0.0.0` on a shared network. See [Web UI](README.md#web-ui).
+
 ## 2026/12/03 — Docker image parses scanned PDFs and all Unstructured formats, `--partitionStrategy` for `create-files`, extraction scenarios for `evaluate`
 - The Docker image is built from the local copy of the repository (no `git clone`) and contains Tesseract OCR, poppler, LibreOffice, pandoc, libmagic, the NLTK data and the `yolox` layout model. The `TESSERACT_LANGS` build arg adds OCR languages. The image size is approximately 4 GB;
 - The old Docker image could not parse PDFs at all: each PDF failed with `libxcb.so.1: cannot open shared object file`;

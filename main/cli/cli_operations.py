@@ -8,6 +8,7 @@ from main.cli.mcp_operation import McpOperation
 from main.cli.mcp_single_operation import McpSingleOperation
 from main.cli.search_operation import SearchOperation
 from main.cli.update_operation import UpdateOperation
+from main.cli.web_operation import WebOperation
 
 
 def build_cli_operations() -> list[BaseCliOperation]:
@@ -21,4 +22,5 @@ def build_cli_operations() -> list[BaseCliOperation]:
         EvaluateOperation(),
         McpOperation(),
         McpSingleOperation(),
+        WebOperation(),
     ]
