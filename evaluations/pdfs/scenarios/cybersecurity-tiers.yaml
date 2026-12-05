@@ -1,0 +1,6 @@
+query: tiers from Partial to Adaptive that characterize the rigor of cybersecurity risk governance and management practices
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-csf-2.0.pdf
+    relevance: 2
+  - id: nist-sp-1300-csf-small-business.pdf

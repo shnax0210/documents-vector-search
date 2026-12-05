@@ -1,0 +1,28 @@
+sources:
+  - name: attention-is-all-you-need.pdf
+    url: https://arxiv.org/pdf/1706.03762
+  - name: bert.pdf
+    url: https://arxiv.org/pdf/1810.04805
+  - name: roberta.pdf
+    url: https://arxiv.org/pdf/1907.11692
+    scanned: true
+  - name: distilbert.pdf
+    url: https://arxiv.org/pdf/1910.01108
+    scanned: true
+  - name: albert.pdf
+    url: https://arxiv.org/pdf/1909.11942
+  - name: electra.pdf
+    url: https://arxiv.org/pdf/2003.10555
+  - name: nist-csf-2.0.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf
+  - name: nist-sp-800-63b.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf
+  - name: nist-sp-800-61r3.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf
+  - name: nist-sp-800-218-ssdf.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf
+  - name: nist-ai-rmf-100-1.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf
+  - name: nist-sp-1300-csf-small-business.pdf
+    url: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.1300.pdf
+    scanned: true

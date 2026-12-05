@@ -1,0 +1,4 @@
+query: generate a new masking pattern every time a sequence is fed to the model instead of one mask fixed during preprocessing
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: roberta.pdf

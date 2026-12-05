@@ -1,0 +1,4 @@
+query: compression technique where a compact student is trained to reproduce the behaviour of a larger teacher
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: distilbert.pdf

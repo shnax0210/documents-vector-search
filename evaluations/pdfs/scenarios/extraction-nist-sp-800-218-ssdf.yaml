@@ -1,0 +1,10 @@
+document: nist-sp-800-218-ssdf.pdf
+expectedPhrases:
+  - Secure Software Development Framework (SSDF) Version 1.1
+  - Prepare the Organization (PO)
+  - Protect the Software (PS)
+  - Produce Well-Secured Software (PW)
+  - Respond to Vulnerabilities (RV)
+  - Executive Order (EO) 14028
+  - software bill of materials
+  - Identify and document the root causes of discovered issues

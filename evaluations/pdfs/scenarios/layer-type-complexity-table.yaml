@@ -1,0 +1,4 @@
+query: table of per-layer complexity, sequential operations and maximum path length for self-attention, recurrent and convolutional layers
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: attention-is-all-you-need.pdf

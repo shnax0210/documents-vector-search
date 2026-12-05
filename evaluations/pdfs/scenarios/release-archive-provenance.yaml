@@ -1,0 +1,4 @@
+query: securely archive each software release with integrity verification information and provenance data
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-800-218-ssdf.pdf

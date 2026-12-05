@@ -1,0 +1,4 @@
+query: use pre-trained contextual embeddings as features without fine-tuning for CoNLL-2003 named entity recognition
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: bert.pdf

@@ -1,0 +1,4 @@
+query: categories of toolchains with mandatory security tools and pipelines-as-code configuration
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-800-218-ssdf.pdf

@@ -1,5 +1,13 @@
 # Updates
 
+## 2026/12/03 — Docker image parses scanned PDFs and all Unstructured formats, `--partitionStrategy` for `create-files`, extraction scenarios for `evaluate`
+- The Docker image is built from the local copy of the repository (no `git clone`) and contains Tesseract OCR, poppler, LibreOffice, pandoc, libmagic, the NLTK data and the `yolox` layout model. The `TESSERACT_LANGS` build arg adds OCR languages. The image size is approximately 4 GB;
+- The old Docker image could not parse PDFs at all: each PDF failed with `libxcb.so.1: cannot open shared object file`;
+- `create-files` has a new `-t` / `--partitionStrategy` argument (`auto`, `fast`, `hi_res`, `ocr_only`, default `auto`). The collection keeps the strategy, and `update` uses it. Existing collections use `auto`;
+- Fixed the log of file read errors: it showed `--- Logging error ---` instead of the error;
+- `evaluate` has a second scenario kind: an extraction scenario (`document` + `expectedPhrases`) checks the document text that the collection keeps. The new metric is `phraseRecall`, `--minScore phraseRecall=0.8` works. The scenario keys set the kind. Search scenarios do not change. See [Evaluate](README.md#evaluate);
+- New PDF corpus for parsing evaluation in `./evaluations/pdfs` (12 PDFs, 3 of them scanned, 38 search scenarios, 12 extraction scenarios). In Docker, `auto` gives nDCG 0.953 (before: 0.623), recall 1.000 (before: 0.636), MRR 0.947 (before: 0.671) and phrase recall 0.854 (before: 0.698), because scanned PDFs get text with OCR. See [Evaluate files parsing](README.md#evaluate-files-parsing).
+
 ## 2026/12/01 — Better search accuracy, `bge-small-en-v1.5` is default now, optional reranker
 - BM25 query joins words with `OR` and removes stopwords, new BM25 indexes keep the page title in a separate column with weight 5 and stem words (`porter`);
 - Fusion ranks documents instead of chunks: the rank of a document is the rank of its best chunk, each index gives 100 chunks (`--candidatePoolSize`) independent of the number of returned chunks;

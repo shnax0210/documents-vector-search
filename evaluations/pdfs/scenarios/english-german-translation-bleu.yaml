@@ -1,0 +1,4 @@
+query: BLEU score on the WMT 2014 English-to-German translation task
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: attention-is-all-you-need.pdf

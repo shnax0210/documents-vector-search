@@ -1,0 +1,4 @@
+query: what a recovery playbook should contain, for example formal recovery processes and a recovery communications plan
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-1300-csf-small-business.pdf

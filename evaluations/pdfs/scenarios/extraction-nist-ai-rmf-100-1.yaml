@@ -1,0 +1,10 @@
+document: nist-ai-rmf-100-1.pdf
+expectedPhrases:
+  - Artificial Intelligence Risk Management Framework (AI RMF 1.0)
+  - valid and reliable, safe, secure and resilient, accountable and transparent, explainable and interpretable, privacy-enhanced, and fair with harmful bias managed
+  - three major categories of AI bias to be considered and managed
+  - human-cognitive
+  - the Core is composed of four functions
+  - test, evaluation, verification, and validation (TEVV)
+  - Categories and subcategories for the GOVERN function
+  - it does not prescribe risk tolerance

@@ -1,0 +1,4 @@
+query: characteristics of trustworthy machine learning systems such as valid and reliable, explainable, privacy-enhanced and fair
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-ai-rmf-100-1.pdf

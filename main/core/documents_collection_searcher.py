@@ -66,10 +66,15 @@ class DocumentCollectionSearcher:
 
         return {
             "collection": self.collection_name,
-            "indexers": [indexer.get_name() for indexer in self.__indexers],
-            "reranker": self.__reranker.get_name() if self.__reranker else None,
+            **self.get_details(),
             "results": [self.__build_document_result(chunk_ids, chunk_scores, index_document_mapping, include_text_content, include_all_chunks_content, include_matched_chunks_content)
                         for chunk_ids in selected_chunks.values()],
+        }
+
+    def get_details(self) -> dict:
+        return {
+            "indexers": [indexer.get_name() for indexer in self.__indexers],
+            "reranker": self.__reranker.get_name() if self.__reranker else None,
         }
 
     def __search_chunk_ids(self, indexer, text, pool_size, filter):

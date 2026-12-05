@@ -1,0 +1,4 @@
+query: mappings that show how framework outcomes relate to standards and guidelines such as SP 800-53 controls
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-csf-2.0.pdf

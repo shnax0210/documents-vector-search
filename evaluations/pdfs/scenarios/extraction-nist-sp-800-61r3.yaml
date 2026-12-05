@@ -1,0 +1,10 @@
+document: nist-sp-800-61r3.pdf
+expectedPhrases:
+  - Incident Response Life Cycle Model
+  - This publication supersedes SP 800-61r2
+  - Previous incident response life cycle model's phases and corresponding CSF 2.0 Functions
+  - Containment, Eradication & Recovery
+  - Playbooks provide actionable steps or tasks for people to perform
+  - incidents should not be handled on a first-come, first-served basis
+  - The Incident Analysis Category focuses on investigating, determining, and documenting what has happened during an incident
+  - asset criticality, functional impact of the incident, data impact of the incident

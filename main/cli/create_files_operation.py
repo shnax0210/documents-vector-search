@@ -28,6 +28,8 @@ class CreateFilesOperation(BaseCliOperation):
 
         parser.add_argument("-e", "--failFast", action="store_true", required=False, default=False,
                             help="If passed - the process will stop on the first error. Otherwise, it will try to process all files and log errors for those that failed.")
+        parser.add_argument("-t", "--partitionStrategy", required=False, default="auto", choices=["auto", "fast", "hi_res", "ocr_only"],
+                            help="Unstructured partition strategy used to parse files (default: auto)")
 
         add_chunk_arguments(parser)
 
@@ -37,7 +39,8 @@ class CreateFilesOperation(BaseCliOperation):
         document_reader = FilesDocumentReader(base_path=args["basePath"],
                                               include_patterns=args["includePatterns"],
                                               exclude_patterns=args["excludePatterns"],
-                                              fail_fast=args["failFast"])
+                                              fail_fast=args["failFast"],
+                                              partition_strategy=args["partitionStrategy"])
 
         collection_name = args["collection"] if args["collection"] else os.path.basename(args["basePath"])
 

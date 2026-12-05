@@ -1,0 +1,10 @@
+document: bert.pdf
+expectedPhrases:
+  - Total Parameters=340M
+  - we mask 15% of all WordPiece tokens in each sequence at random
+  - The Situations With Adversarial Generations
+  - BERTLARGE 86.7/85.9 72.1 92.7 94.9 60.5 86.5 89.3 70.1 82.1
+  - SQuAD v1.1 question answering Test F1 to 93.2
+  - CoNLL-2003 Named Entity Recognition
+  - There are two existing strategies for applying pre-trained language representations to downstream tasks
+  - 80% 10% 10% 84.2 95.4 94.9

@@ -1,0 +1,10 @@
+document: distilbert.pdf
+expectedPhrases:
+  - reduce the size of a BERT model by 40%, while retaining 97% of its language understanding capabilities
+  - we introduce a triple loss combining language modeling, distillation and cosine-distance losses
+  - DistilBERT 77.0 51.3 82.2 87.5 89.2 88.5 59.9 91.3 86.9 56.3
+  - DistilBERT 92.82 77.7/85.8
+  - DistilBERT 66 410
+  - DistilBERT was trained on 8 16GB V100 GPUs for approximately 90 hours
+  - Triple loss + random weights initialization -3.69
+  - the whole model weighs 207 MB

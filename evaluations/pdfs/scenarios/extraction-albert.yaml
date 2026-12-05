@@ -1,0 +1,10 @@
+document: albert.pdf
+expectedPhrases:
+  - factorized embedding parameterization
+  - cross-layer parameter sharing
+  - sentence-order prediction (SOP)
+  - xxlarge 235M 12 4096 128 True
+  - ALBERT-large has about 18x fewer parameters compared to BERT-large
+  - we push the RACE accuracy to 89.4%
+  - a batch size of 4096 and a LAMB optimizer
+  - we decide to remove dropout to further increase our model capacity

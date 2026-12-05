@@ -1,0 +1,6 @@
+query: does removing the next sentence prediction loss hurt downstream task performance
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: roberta.pdf
+    relevance: 2
+  - id: bert.pdf

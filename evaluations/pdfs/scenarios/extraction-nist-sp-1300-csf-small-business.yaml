@@ -1,0 +1,10 @@
+document: nist-sp-1300-csf-small-business.pdf
+expectedPhrases:
+  - Small Business Quick-Start Guide
+  - Assess whether cybersecurity insurance is appropriate for your business
+  - Prioritize changing default manufacturer passwords
+  - Enabling multi-factor authentication (MFA) is one of the fastest, cheapest ways you can protect your data
+  - Accounting and Tax Account(s)
+  - Unusually sluggish network
+  - An email administrator sees many bounced emails with suspicious content
+  - Getting Started with a Recovery Playbook

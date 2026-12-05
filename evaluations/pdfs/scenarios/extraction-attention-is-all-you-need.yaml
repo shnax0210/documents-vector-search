@@ -1,0 +1,10 @@
+document: attention-is-all-you-need.pdf
+expectedPhrases:
+  - Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task
+  - training for 3.5 days on eight GPUs
+  - Scaled Dot-Product Attention
+  - Maximum Path Length
+  - We used beam search with a beam size of 4
+  - Training took 3.5 days on 8 P100 GPUs
+  - English Constituency Parsing
+  - positional embedding instead of sinusoids 4.92 25.7

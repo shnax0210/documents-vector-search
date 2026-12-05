@@ -1,0 +1,4 @@
+query: self-supervised loss that predicts if two consecutive segments are swapped, to model inter-sentence coherence
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: albert.pdf

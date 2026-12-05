@@ -1,0 +1,10 @@
+document: nist-csf-2.0.pdf
+expectedPhrases:
+  - There are four Tiers
+  - Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4)
+  - A Current Profile specifies the Core outcomes that an organization is currently achieving
+  - A Community Profile is a baseline of CSF outcomes
+  - CSF 2.0 Core Function and Category names and identifiers
+  - Cybersecurity Supply Chain Risk Management
+  - Organizational Context
+  - Quick-Start Guides

@@ -1,0 +1,4 @@
+query: ablation that removes the cosine embedding loss or the masked language modeling loss from a triple loss
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: distilbert.pdf

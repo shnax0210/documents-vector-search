@@ -1,0 +1,4 @@
+query: decompose the large vocabulary embedding matrix into two small matrices to separate hidden size from embedding size
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: albert.pdf

@@ -1,0 +1,4 @@
+query: how many days did it take to train the big translation model on eight P100 GPUs
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: attention-is-all-you-need.pdf

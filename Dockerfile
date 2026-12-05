@@ -1,26 +1,37 @@
-# Use Python 3.13 slim image for smaller size
 FROM python:3.13-slim
 
-# Install required system dependencies including git
+ARG TESSERACT_LANGS="eng"
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
+    libmagic1 \
+    poppler-utils \
+    tesseract-ocr \
+    $(for lang in $TESSERACT_LANGS; do echo "tesseract-ocr-$lang"; done) \
+    libreoffice-writer \
+    libreoffice-impress \
+    libreoffice-calc \
+    pandoc \
+    libgl1 \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Create data directory for storing collections and cache
-RUN mkdir -p /data/collections /data/caches /data/local_file_input
+COPY --from=ghcr.io/astral-sh/uv /uv /bin/
 
-# Install uv
-RUN pip install --no-cache-dir uv
+ENV UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_NO_SYNC=1
 
 WORKDIR /app
 
-# Clone the documents-vector-search repository
-RUN git clone https://github.com/shnax0210/documents-vector-search.git .
+COPY pyproject.toml uv.lock .python-version ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
 
-# Install dependencies using uv
-RUN uv sync
+RUN uv run python -c "from unstructured.nlp.tokenize import download_nltk_packages; download_nltk_packages()" \
+    && uv run python -c "from unstructured_inference.models.base import get_model; get_model()"
+
+COPY . .
 
 EXPOSE 8000
 
-# Set entrypoint - provide default command that shows usage
 CMD ["python", "-c", "print('documents-vector-search ready! Use: docker run -v $(pwd)/data:/app/data documents-vector-search uv run dvs.py --help')"]

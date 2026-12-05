@@ -1,0 +1,7 @@
+query: GLUE results table that compares BERT-large, XLNet-large and the robustly optimized pretraining approach on MNLI, QNLI and RTE
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: roberta.pdf
+    relevance: 2
+  - id: albert.pdf
+  - id: electra.pdf

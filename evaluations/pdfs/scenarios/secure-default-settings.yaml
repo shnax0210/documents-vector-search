@@ -1,0 +1,4 @@
+query: define a secure baseline so that the default configuration settings do not weaken the security functions of the platform
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-800-218-ssdf.pdf

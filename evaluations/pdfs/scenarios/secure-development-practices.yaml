@@ -1,0 +1,4 @@
+query: practice groups for producing well-secured software and responding to residual vulnerabilities in software releases
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-800-218-ssdf.pdf

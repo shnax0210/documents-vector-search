@@ -1,0 +1,4 @@
+query: pre-train a discriminator that detects which input tokens were replaced by samples from a small generator network
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: electra.pdf

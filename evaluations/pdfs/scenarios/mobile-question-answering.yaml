@@ -1,0 +1,4 @@
+query: question answering app on a smartphone, inference time measured on iPhone 7 Plus
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: distilbert.pdf

@@ -1,0 +1,6 @@
+query: of the selected tokens 80% are replaced with the mask token, 10% with a random token and 10% stay unchanged
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: bert.pdf
+    relevance: 2
+  - id: roberta.pdf

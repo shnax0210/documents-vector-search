@@ -1,0 +1,6 @@
+query: accuracy on the RACE reading comprehension test set for middle school and high school questions
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: roberta.pdf
+    relevance: 2
+  - id: albert.pdf

@@ -1,0 +1,4 @@
+query: compare the current and target profiles with a gap analysis and create a prioritized action plan such as a POA&M
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-csf-2.0.pdf

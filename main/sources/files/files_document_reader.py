@@ -112,7 +112,8 @@ class FilesDocumentReader(BaseDocumentReader):
                  include_patterns=[".*"], 
                  exclude_patterns=[], 
                  fail_fast: bool = False, 
-                 start_from_time = None):
+                 start_from_time = None,
+                 partition_strategy: str = "auto"):
         self.base_path = base_path
 
         self.include_patterns = include_patterns
@@ -122,6 +123,7 @@ class FilesDocumentReader(BaseDocumentReader):
 
         self.fail_fast = fail_fast
         self.start_from_time = start_from_time
+        self.partition_strategy = partition_strategy
 
         self.file_readers = {
             ".json": self.__read_text_file, # By some reason unstructured lib tries to read json files as ndjson and fails
@@ -143,7 +145,7 @@ class FilesDocumentReader(BaseDocumentReader):
                 if self.fail_fast:
                     raise RuntimeError(f"Error reading file {file_path}") from error
 
-                logging.exception(f"Error reading file {file_path}", error)
+                logging.error(f"Error reading file {file_path}", exc_info=error)
                 continue
             
             yield {
@@ -166,6 +168,7 @@ class FilesDocumentReader(BaseDocumentReader):
             "includePatterns": self.include_patterns,
             "excludePatterns": self.exclude_patterns,
             "failFast": self.fail_fast,
+            "partitionStrategy": self.partition_strategy,
         }  
 
     def __update_result_stats(self, result_stats, file_path, error):
@@ -225,7 +228,7 @@ class FilesDocumentReader(BaseDocumentReader):
             ]
 
     def __read_file_by_unstructured_lib(self, file_path: str):
-        elements = partition(filename=file_path)
+        elements = partition(filename=file_path, strategy=self.partition_strategy)
 
         if not elements:
             logging.warning(f"No text content found in file: {file_path}")

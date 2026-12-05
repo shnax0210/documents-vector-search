@@ -1,0 +1,4 @@
+query: how the old preparation, detection and analysis, and containment phases map to the six CSF Functions
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: nist-sp-800-61r3.pdf

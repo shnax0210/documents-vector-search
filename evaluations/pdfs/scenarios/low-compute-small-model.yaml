@@ -1,0 +1,6 @@
+query: pre-train a small language model with a limited compute budget, for example on a single GPU in a few days
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: electra.pdf
+    relevance: 2
+  - id: distilbert.pdf

@@ -1,0 +1,10 @@
+document: electra.pdf
+expectedPhrases:
+  - replaced token detection
+  - we train a model on one GPU for 4 days
+  - ELECTRA-Small 1.4e18 / 3.7e9 45x / 8x 14M 4d on 1 V100 GPU 79.9
+  - Comparison of small models on the GLUE dev set
+  - models work best with generators 1/4-1/2 the size of the discriminator
+  - GLUE scores are 83.6 for no weight tying
+  - Comparison of large models on the GLUE dev set
+  - scores higher than previous models on the SQuAD 2.0

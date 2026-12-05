@@ -16,7 +16,7 @@ import requests
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-from main.evaluation.search_metrics import METRICS
+from main.evaluation.evaluator import METRIC_NAMES
 
 DVS_PATH = Path(__file__).parents[2] / "dvs.py"
 DATA_PATH = Path(__file__).parent / "data"
@@ -177,8 +177,8 @@ def __fetch(caplog: pytest.LogCaptureFixture, collection: str, document_id: str)
     return __read_logged_result(caplog, "Fetch result:\n")
 
 
-def __evaluate(min_score: str) -> None:
-    __run_dvs("evaluate", "--collection", "files", "--scenarios", str(EVALUATION_SCENARIOS_PATH), "--minScore", min_score)
+def __evaluate(*min_scores: str) -> None:
+    __run_dvs("evaluate", "--collection", "files", "--scenarios", str(EVALUATION_SCENARIOS_PATH), *[argument for min_score in min_scores for argument in ("--minScore", min_score)])
 
 
 def __read_evaluation_report_path(caplog: pytest.LogCaptureFixture) -> Path:
@@ -285,16 +285,19 @@ def test_mcp_single_serves_collection(workspace: Workspace):
 
 def test_evaluate_writes_reports(workspace: Workspace, caplog: pytest.LogCaptureFixture):
     caplog.set_level(logging.INFO)
-    __evaluate("recall=0.5")
+    __evaluate("recall=0.5", "phraseRecall=0.5")
 
     report_path = __read_evaluation_report_path(caplog)
     report = json.loads((report_path / "report.json").read_text(encoding="utf-8"))
-    recall = next(metric for metric in report["metrics"] if metric["name"] == "recall")
+    metrics = {metric["name"]: metric for metric in report["metrics"]}
+    extraction = next(scenario for scenario in report["scenarios"] if scenario["id"] == "extraction-guide")
 
     assert report["passed"]
-    assert len(report["scenarios"]) == 3
-    assert [metric["name"] for metric in report["metrics"]] == list(METRICS)
-    assert recall["mean"] == pytest.approx(2 / 3)
+    assert len(report["scenarios"]) == 4
+    assert list(metrics) == METRIC_NAMES
+    assert metrics["recall"]["mean"] == pytest.approx(2 / 3)
+    assert metrics["phraseRecall"]["mean"] == pytest.approx(2 / 3)
+    assert extraction["missingPhrases"] == ["reset the password"]
     assert json.dumps(report["scenariosPath"]) in (report_path / "report.html").read_text(encoding="utf-8")
 
 

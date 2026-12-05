@@ -1,0 +1,4 @@
+query: grounded commonsense inference dataset with 113k sentence-pair completion examples
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: bert.pdf

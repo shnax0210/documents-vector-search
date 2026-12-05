@@ -1,0 +1,4 @@
+query: number of parameters in millions and CPU inference time in seconds for a full pass of STS-B with batch size 1
+maxNumberOfDocuments: 3
+expectedDocuments:
+  - id: distilbert.pdf

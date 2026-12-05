@@ -16,7 +16,7 @@
   - [Search](#search)
     - [Filtering by metafields](#filtering-by-metafields)
   - [Fetch](#fetch)
-  - [Evaluate search](#evaluate-search)
+  - [Evaluate](#evaluate)
 - [Set up MCP](#set-up-mcp)
   - [Unified MCP (recommended)](#unified-mcp-recommended)
   - [Simple MCP](#simple-mcp)
@@ -137,7 +137,7 @@ uv run dvs.py <operation> [arguments]
 | `update` | Re-index new and changed documents of an existing collection |
 | `search` | Search in a collection from the command line |
 | `fetch` | Fetch document content from a collection by document ID |
-| `evaluate` | Evaluate search quality of a collection with YAML search scenarios |
+| `evaluate` | Evaluate search and text extraction quality of a collection with YAML scenarios |
 | `mcp` | Run unified MCP server (all collections, stdio or HTTP) |
 | `mcp-single` | Run MCP stdio server for a single collection |
 
@@ -285,9 +285,11 @@ uv run dvs.py fetch \
 - `--startLine` / `--endLine` — line range to return (default: 1–200)
 - `--format` — output format: `json`, `json_with_indent` (default), or `toon`
 
-### Evaluate search
+### Evaluate
 
-Write one YAML file for each search scenario. The file name (without `.yaml`) is the scenario id:
+Write one YAML file for each scenario. The file name (without `.yaml`) is the scenario id. The keys of the file set the scenario kind. A folder can contain scenarios of the two kinds.
+
+A search scenario checks the search results for a query:
 
 ```yaml
 query: change the application theme
@@ -299,30 +301,42 @@ expectedDocuments:
   - id: docs/setup.txt
 ```
 
+An extraction scenario checks the document text that the collection keeps (the text that `fetch` returns). Use it to measure how well the tool parses files:
+
+```yaml
+document: docs/guide.pdf
+expectedPhrases:
+  - Open the settings page
+  - change the application theme
+```
+
 Then run all scenarios against a collection:
 
 ```bash
 uv run dvs.py evaluate \
   --collection "${collectionName}" \
   --minScore recall=0.8 \
-  --minScore mrr=0.5
+  --minScore phraseRecall=0.8
 ```
 
 - `--scenarios` — folder with `*.yaml` scenarios (default: `./data/evaluations/{collection}/scenarios`)
-- `--minScore` — minimum mean score for a metric in `name=value` format (`0` to `1`). Pass this flag multiple times to check several metrics. If a mean score is below its minimum, the command exits with code `1`
+- `--minScore` — minimum mean score for a metric in `name=value` format (`0` to `1`). Pass this flag multiple times to check several metrics. If a mean score is below its minimum, the command exits with code `1`. If no scenario has the metric, the command fails
 - `--indexes` / `--rrfK` / `--candidatePoolSize` / `--reranker` / `--rerankerTopN` — same as in `search`. Use them to compare search setups
 
 The command writes `report.json` and `report.html` to `./data/evaluations/{collection}/reports/{timestamp}`.
 
-The command calculates these metrics for each scenario on the top `maxNumberOfDocuments` results, then aggregates them as mean, min, median, and max:
+The command calculates the metrics of each scenario, then aggregates each metric as mean, min, median, and max of the scenarios that have the metric. Search metrics use the top `maxNumberOfDocuments` results:
 
-| Metric | Description |
-|---|---|
-| `precision` | Found expected documents / number of results |
-| `recall` | Found expected documents / number of expected documents |
-| `f1` | Harmonic mean of precision and recall |
-| `mrr` | 1 / rank of the first expected document (0 when the results contain no expected document) |
-| `ndcg` | Normalized discounted cumulative gain with `relevance` as gain |
+| Metric | Scenario kind | Description |
+|---|---|---|
+| `precision` | search | Found expected documents / number of results |
+| `recall` | search | Found expected documents / number of expected documents |
+| `f1` | search | Harmonic mean of precision and recall |
+| `mrr` | search | 1 / rank of the first expected document (0 when the results contain no expected document) |
+| `ndcg` | search | Normalized discounted cumulative gain with `relevance` as gain |
+| `phraseRecall` | extraction | Found expected phrases / number of expected phrases |
+
+Before `phraseRecall` compares a phrase with the document text, it normalizes the two texts: Unicode NFKC, lowercase, remove each hyphen and the whitespace after it, keep only the words with one space between them. Thus line breaks, hyphenation and punctuation do not change the result.
 
 ## Set up MCP
 
@@ -458,6 +472,40 @@ uv run pytest
 ```
 
 This command also runs the integration tests in `tests/integration` against fake Jira and Confluence APIs. On the first run, the tests download `bge-small-en-v1.5`, `all-MiniLM-L6-v2`, and `ms-marco-MiniLM-L-6-v2` from Hugging Face.
+
+### Evaluate files parsing
+
+`./evaluations/pdfs` contains a public PDF corpus to measure how well the tool parses files: 12 arXiv NLP papers and NIST publications (337 pages). `scenarios` contains 38 search scenarios and 12 extraction scenarios (one for each PDF, 8 expected phrases each). `download.py` converts 3 of the PDFs (`scanned: true` in `sources.yaml`) to image-only PDFs to test OCR. Run the commands in Docker, because the image contains all the parsing software:
+
+```bash
+docker build -t documents-vector-search .
+alias dvs-docker='docker run --rm -v $(pwd)/data:/app/data -v $(pwd)/evaluations:/app/evaluations -v dvs-hf:/root/.cache/huggingface documents-vector-search'
+
+dvs-docker uv run python evaluations/pdfs/download.py
+
+for strategy in fast auto hi_res; do
+  dvs-docker uv run dvs.py create-files --basePath data/eval-files/pdfs --collection pdfs-$strategy --partitionStrategy $strategy
+  dvs-docker uv run dvs.py evaluate --collection pdfs-$strategy --scenarios evaluations/pdfs/scenarios
+done
+```
+
+- `evaluate` does not parse the files again: it uses the collection, thus you can also run it without Docker
+- `evaluate` writes `phraseRecall` (extraction scenarios) and the search metrics (search scenarios) to the same report. Use `--minScore phraseRecall=0.8` to make the command fail if the parsing becomes worse
+
+Results on 2026/12/03 (Docker with 4 CPUs, default indexers, 38 search scenarios, 12 extraction scenarios):
+
+| Setup | nDCG | Recall | MRR | Phrase recall | Files without text | Indexing time |
+|---|---|---|---|---|---|---|
+| Docker image before 2026/12/03 | - | - | - | - | 12 (all fail, no `libxcb`) | - |
+| `auto` without OCR software (local `uv` setup) | 0.623 | 0.636 | 0.671 | 0.698 | 3 (scanned PDFs fail) | - |
+| `fast` | 0.623 | 0.636 | 0.671 | 0.698 | 3 | 81 s |
+| `auto` (default) | 0.953 | 1.000 | 0.947 | 0.854 | 0 | 201 s |
+| `hi_res` | 0.949 | 0.991 | 0.947 | 0.896 | 0 | 1046 s |
+
+- `hi_res` reads more text from tables, but it does not give better search results on this corpus
+- Two more changes did not improve the search results, thus the tool does not use them:
+  - Remove the `Header`, `Footer` and `PageNumber` elements: the same results for `auto` and `hi_res`
+  - Use `infer_table_structure` and HTML tables for `hi_res`: nDCG 0.944, 18% slower
 
 ## Good to know
 

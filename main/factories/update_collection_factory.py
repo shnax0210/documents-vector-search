@@ -174,6 +174,7 @@ def __create_local_files_reader_and_converter(manifest):
     include_patterns = reader_config.get('includePatterns', [".*"])
     exclude_patterns = reader_config.get('excludePatterns', [])
     fail_fast = reader_config.get('failFast', False)
+    partition_strategy = reader_config.get('partitionStrategy', 'auto')
 
     update_time = __calculate_exact_update_time(manifest)
     
@@ -181,6 +182,7 @@ def __create_local_files_reader_and_converter(manifest):
                                 include_patterns=include_patterns,
                                 exclude_patterns=exclude_patterns,
                                 fail_fast=fail_fast,
-                                start_from_time=update_time)
+                                start_from_time=update_time,
+                                partition_strategy=partition_strategy)
     converter = FilesDocumentConverter(__create_text_splitter(manifest))
     return reader, converter

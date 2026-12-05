@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Search evaluation report</title>
+<title>Evaluation report</title>
 <style>
 :root { --blue: #336aff; --bg: #fefdfc; --bg-alt: #f9f7f5; --line: #e9e9e9; --muted: #646464; }
 * { box-sizing: border-box; }
@@ -47,7 +47,7 @@ a { color: var(--blue); }
 </style>
 </head>
 <body>
-<header class="site-header"><span class="brand">documents-vector-search</span><span class="product">Search evaluation</span></header>
+<header class="site-header"><span class="brand">documents-vector-search</span><span class="product">Evaluation</span></header>
 <main class="page">
 <div id="error-banner" class="banner" hidden></div>
 <section id="summary"></section>
@@ -103,7 +103,7 @@ function duration(ms) {
 
 function renderSummary() {
   document.getElementById("summary").replaceChildren(
-    el("h1", {}, "Search evaluation report", badge(DATA.passed ? "PASSED" : "FAILED")),
+    el("h1", {}, "Evaluation report", badge(DATA.passed ? "PASSED" : "FAILED")),
     metadataList([
       ["Collection", DATA.collection],
       ["Indexers", DATA.indexers.join(", ")],
@@ -136,6 +136,18 @@ function resultId(result) {
   return result.url && LINK_PROTOCOLS.includes(new URL(result.url, location.href).protocol) ? el("a", { href: result.url, target: "_blank", rel: "noopener noreferrer" }, result.id) : result.id;
 }
 
+const SCENARIO_SECTIONS = [
+  ["Results", "results", (results) => results.length
+    ? table(["Rank", "Id", "Hit", "Relevance"], results.map((result) => [result.rank, resultId(result), badge(result.relevance > 0 ? "HIT" : "MISS"), result.relevance]))
+    : el("div", { className: "muted" }, "No results")],
+  ["Missing expected documents", "missingDocuments", (documents) => documents.length
+    ? el("ul", {}, documents.map((expected) => el("li", {}, `${expected.id} (relevance ${expected.relevance})`)))
+    : el("div", { className: "muted" }, "None")],
+  ["Missing expected phrases", "missingPhrases", (phrases) => phrases.length
+    ? el("ul", {}, phrases.map((phrase) => el("li", {}, phrase)))
+    : el("div", { className: "muted" }, "None")],
+];
+
 function renderScenario(scenario) {
   const metrics = Object.entries(scenario.metrics);
   return el(
@@ -145,7 +157,7 @@ function renderScenario(scenario) {
       "summary",
       {},
       el("strong", {}, scenario.id),
-      el("span", {}, scenario.definition.query),
+      el("span", {}, scenario.definition.query ?? scenario.definition.document),
       el("span", { className: "muted" }, metrics.map(([name, value]) => `${name} ${score(value)}`).join(", "))
     ),
     el(
@@ -153,14 +165,7 @@ function renderScenario(scenario) {
       { className: "details" },
       el("h4", {}, "Metrics"),
       table(metrics.map(([name]) => name), [metrics.map(([, value]) => score(value))]),
-      el("h4", {}, "Results"),
-      scenario.results.length
-        ? table(["Rank", "Id", "Hit", "Relevance"], scenario.results.map((result) => [result.rank, resultId(result), badge(result.relevance > 0 ? "HIT" : "MISS"), result.relevance]))
-        : el("div", { className: "muted" }, "No results"),
-      el("h4", {}, "Missing expected documents"),
-      scenario.missingDocuments.length
-        ? el("ul", {}, scenario.missingDocuments.map((expected) => el("li", {}, `${expected.id} (relevance ${expected.relevance})`)))
-        : el("div", { className: "muted" }, "None"),
+      SCENARIO_SECTIONS.filter(([, field]) => field in scenario).map(([title, field, render]) => [el("h4", {}, title), render(scenario[field])]),
       el("h4", {}, "Definition"),
       el("pre", {}, JSON.stringify(scenario.definition, null, 2))
     )

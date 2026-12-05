@@ -1,0 +1,5 @@
+document: docs/guide.pdf
+expectedPhrases:
+  - Open the settings page
+  - change the application theme
+  - reset the password
