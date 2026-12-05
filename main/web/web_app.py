@@ -6,6 +6,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Callable
 
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
@@ -28,6 +29,8 @@ INDEX_HTML_PATH = Path(__file__).resolve().parent / "static" / "index.html"
 
 DVS_SCRIPT_PATH = Path(__file__).resolve().parents[2] / "dvs.py"
 
+JOBS_BASE_PATH = "./data/jobs"
+
 
 def build_web_app(searcher_options: dict) -> Starlette:
     operations = {operation.name(): operation for operation in build_cli_operations() if operation.name() in JOB_OPERATION_NAMES}
@@ -47,7 +50,7 @@ def build_web_app(searcher_options: dict) -> Starlette:
                 searcher_cache[collection_name] = create_collection_searcher(collection_name=collection_name, **searcher_options)
             return searcher_cache[collection_name]
 
-    job_runner = JobRunner(command_prefix=[sys.executable, str(DVS_SCRIPT_PATH)], cwd=os.getcwd(), on_finish=clear_searcher_cache)
+    job_runner = JobRunner(command_prefix=[sys.executable, str(DVS_SCRIPT_PATH)], cwd=os.getcwd(), jobs_path=JOBS_BASE_PATH, on_finish=clear_searcher_cache)
 
     def token_states() -> list[dict]:
         return [{"name": name, "isSet": name in tokens} for name in TOKEN_NAMES]
@@ -96,10 +99,16 @@ def build_web_app(searcher_options: dict) -> Starlette:
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
 
-        env = {name: value for name, value in os.environ.items() if name not in TOKEN_NAMES} | tokens | {"PYTHONUNBUFFERED": "1"}
+        return JSONResponse(start_job(lambda env: job_runner.start(operation.name(), argv, env)))
 
+    def restart_job(request: Request) -> JSONResponse:
+        job_id = request.path_params["id"]
+        return JSONResponse(__require_job(start_job(lambda env: job_runner.restart(job_id, env)), job_id))
+
+    def start_job(start: Callable[[dict[str, str]], dict | None]) -> dict | None:
+        env = {name: value for name, value in os.environ.items() if name not in TOKEN_NAMES} | tokens | {"PYTHONUNBUFFERED": "1"}
         try:
-            return JSONResponse(job_runner.start(operation.name(), argv, env))
+            return start(env)
         except JobAlreadyRunningError as error:
             raise HTTPException(409, str(error)) from error
 
@@ -151,6 +160,7 @@ def build_web_app(searcher_options: dict) -> Starlette:
             Route("/api/jobs", post_job, methods=["POST"]),
             Route("/api/jobs/{id}", get_job),
             Route("/api/jobs/{id}/cancel", cancel_job, methods=["POST"]),
+            Route("/api/jobs/{id}/restart", restart_job, methods=["POST"]),
             Route("/api/search", search, methods=["POST"]),
         ],
         exception_handlers={HTTPException: __handle_http_error, Exception: __handle_server_error},

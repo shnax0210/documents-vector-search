@@ -572,7 +572,14 @@ async function loadOperations() {
 }
 
 async function startJob(operation, values) {
-  const job = await api("POST", "/api/jobs", { operation, values });
+  await showStartedJob(await api("POST", "/api/jobs", { operation, values }));
+}
+
+async function restartJob(id) {
+  await showStartedJob(await api("POST", `/api/jobs/${encodeURIComponent(id)}/restart`));
+}
+
+async function showStartedJob(job) {
   selectedJobId = job.id;
   jobStatuses[job.id] = "running";
   showTab("jobs");
@@ -598,7 +605,8 @@ function renderJobs(jobs) {
     el("td", { className: "time", title: job.finishedAt ?? "" }, formatTime(job.finishedAt, 19)),
     el("td", { className: "actions" }, el("div", { className: "row-actions" },
       el("button", { type: "button", className: "small", onclick: guarded(() => { selectedJobId = job.id; return refreshJobs(); }) }, "Log"),
-      el("button", { type: "button", className: "small", disabled: job.status !== "running", onclick: guarded(() => cancelJob(job.id)) }, "Cancel"))),
+      el("button", { type: "button", className: "small", disabled: job.status !== "running", onclick: guarded(() => cancelJob(job.id)) }, "Cancel"),
+      el("button", { type: "button", className: "small", title: "Start a new job with the same arguments", disabled: job.status === "running", onclick: guarded(() => restartJob(job.id)) }, "Restart"))),
   )));
   if (!jobs.length) byId("jobs-body").append(el("tr", {}, el("td", { colSpan: 8, className: "empty muted" }, "No jobs. Start one from Create or from a collection row.")));
 }

@@ -56,6 +56,22 @@ def test_tokens_never_return_values(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         assert {token["name"]: token["isSet"] for token in response.json()} == {name: name in ("CONF_TOKEN", "JIRA_TOKEN") for name in TOKEN_NAMES}
 
 
+def test_jobs_survive_restart_and_can_be_restarted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    client = __build_client(monkeypatch, tmp_path)
+    job = client.post("/api/jobs", json={"operation": "update", "values": {"collection": "missing"}}).json()
+    finished_job = __wait_for_job(client, job["id"])
+    restarted_client = __build_client(monkeypatch, tmp_path)
+
+    listed_jobs = restarted_client.get("/api/jobs").json()
+    restarted_job = restarted_client.post(f"/api/jobs/{job['id']}/restart").json()
+
+    assert finished_job["status"] == "failed" and finished_job["log"]
+    assert listed_jobs == [{key: value for key, value in finished_job.items() if key != "log"}]
+    assert restarted_client.get(f"/api/jobs/{job['id']}").json() == finished_job
+    assert (restarted_job["id"], restarted_job["operation"], restarted_job["argv"]) == ("2", "update", ["--collection=missing"])
+    assert __wait_for_job(restarted_client, "2")["status"] == "failed"
+
+
 def test_create_files_job_builds_searchable_collection(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     client = __build_client(monkeypatch, tmp_path)
 
