@@ -201,7 +201,7 @@ uv run dvs.py search \
   --query "How to set up react project locally"
 ```
 
-- `--includeMatchedChunksText` — include matched text chunks in results
+- `--excludeMatchedChunksText` — do not include the text of matched chunks in results (the text is included by default)
 - `--filter` — filter by metafields (see below)
 - `--rrfK` — RRF constant for multi-index fusion (default: `60`)
 - `--candidatePoolSize` — number of chunks that each index gives to the fusion (default: `100`)

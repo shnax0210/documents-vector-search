@@ -31,8 +31,8 @@ class SearchOperation(BaseCliOperation):
                             help="If passed - full text content will be included in the search result.")
         parser.add_argument("-a", "--includeAllChunksText", action="store_true", required=False, default=False,
                             help="If passed - all chunks text content will be included in the search result.")
-        parser.add_argument("-m", "--includeMatchedChunksText", action="store_true", required=False, default=False,
-                            help="If passed - matched chunks text content will be included in the search result.")
+        parser.add_argument("-m", "--excludeMatchedChunksText", action="store_true", required=False, default=False,
+                            help="If passed - matched chunks text content will not be included in the search result.")
 
         add_format_argument(parser)
 
@@ -45,7 +45,7 @@ class SearchOperation(BaseCliOperation):
                                                                       max_number_of_chunks=max_number_of_chunks,
                                                                       max_number_of_documents=args["maxNumberOfDocuments"],
                                                                       include_text_content=args["includeFullText"],
-                                                                      include_matched_chunks_content=args["includeMatchedChunksText"],
+                                                                      include_matched_chunks_content=not args["excludeMatchedChunksText"],
                                                                       include_all_chunks_content=args["includeAllChunksText"],
                                                                       filter=args["filter"]),
                                               identifier=f"Searching collection: \"{args['collection']}\" by query: \"{args['query']}\"")
